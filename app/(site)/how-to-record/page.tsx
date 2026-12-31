@@ -98,21 +98,40 @@ export default function HowToRecordPage() {
       />
 
       <div className="grid gap-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <ol className="divide-y border-y">
-          {steps.map((step, i) => (
-            <li key={step.title} id={`step-${i + 1}`} className="grid scroll-mt-24 grid-cols-[48px_1fr] gap-4 py-6">
-              <span className="num pt-0.5 text-sm text-signal">{String(i + 1).padStart(2, "0")}</span>
-              <div className="space-y-2">
-                <h2 className="text-lg font-medium text-foreground">{step.title}</h2>
-                <p className="leading-7 text-neutral-300">{step.body}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div className="space-y-12">
+          <ol className="divide-y border-y">
+            {steps.map((step, i) => (
+              <li key={step.title} id={`step-${i + 1}`} className="grid scroll-mt-24 grid-cols-[48px_1fr] gap-4 py-6">
+                <span className="num pt-0.5 text-sm text-signal">{String(i + 1).padStart(2, "0")}</span>
+                <div className="space-y-2">
+                  <h2 className="text-lg font-medium text-foreground">{step.title}</h2>
+                  <p className="leading-7 text-neutral-300">{step.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
 
-        <aside className="space-y-6">
-          <div className="rounded-2xl border bg-card p-6">
-            <h2 className="mb-4 text-[15px] font-medium text-foreground">Tips for a useful profile</h2>
+          <section aria-labelledby="measured-title" className="space-y-4">
+            <h2 id="measured-title" className="text-xl font-medium tracking-[-0.02em] text-foreground">
+              What gets measured from the trace
+            </h2>
+            <p className="leading-7 text-neutral-300">
+              A page-load recording unlocks TTFB, FCP, the four-part LCP breakdown (TTFB, resource load delay, resource
+              load duration and element render delay), CLS, Total Blocking Time, main-thread time per script,
+              first-party vs third-party cost, HTTP protocols, WebAssembly compile times and 3D model sizes.
+            </p>
+            <p className="leading-7 text-neutral-300">
+              Clicking buttons or typing before stopping also captures EventTiming entries so PerfAnalyzer can measure
+              Interaction to Next Paint (INP) and list the slowest interactions. After shipping an optimization, export
+              a second trace under the same throttling preset and use Compare to verify score deltas, Web Vitals
+              improvements and resolved issues side by side.
+            </p>
+          </section>
+
+          <section aria-labelledby="tips-title" className="space-y-4">
+            <h2 id="tips-title" className="text-xl font-medium tracking-[-0.02em] text-foreground">
+              Tips for a clean, repeatable profile
+            </h2>
             <ul className="space-y-3">
               {tips.map((tip) => (
                 <li key={tip} className="flex gap-3 text-sm leading-6 text-neutral-300">
@@ -121,19 +140,10 @@ export default function HowToRecordPage() {
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="rounded-2xl border bg-card p-6">
-            <h2 className="mb-2 text-[15px] font-medium text-foreground">What gets measured from the trace</h2>
-            <p className="mb-3 text-sm leading-6 text-neutral-400">
-              A page-load recording unlocks TTFB, FCP, the four-part LCP breakdown, CLS, Total Blocking Time,
-              main-thread time per script, first-party vs third-party cost, HTTP protocols, WebAssembly compile times
-              and 3D model sizes. Adding clicks or keystrokes also lets PerfAnalyzer measure INP.
-            </p>
-            <p className="text-sm leading-6 text-neutral-400">
-              Export a second trace after your changes and use Compare to see score deltas, Web Vitals improvements and
-              resolved issues side by side.
-            </p>
-          </div>
+          </section>
+        </div>
+
+        <aside className="space-y-6">
           <div className="rounded-2xl border bg-card p-6">
             <h2 className="mb-2 text-[15px] font-medium text-foreground">Then read the metrics</h2>
             <p className="mb-4 text-sm leading-6 text-neutral-400">
