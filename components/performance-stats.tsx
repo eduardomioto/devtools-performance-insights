@@ -1,93 +1,96 @@
-import { Database, Zap, CheckCircle, Globe, AlertTriangle, Activity, TrendingDown, TrendingUp } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip";
-import { getPerformanceScore, getScoreColor, getCriticalIssuesCount } from "@/lib/performance-utils";
+import { getPerformanceScore, getCriticalIssuesCount } from "@/lib/performance-utils";
 import type { ComplexPerformanceData } from "@/types/profiling-type";
 
 interface PerformanceStatsProps {
   data: ComplexPerformanceData;
 }
 
-function getScoreIcon(score: number) {
-  if (score >= 90) return <TrendingUp className="h-4 w-4 text-green-400 sm:h-5 sm:w-5" />;
-  if (score >= 70) return <Activity className="h-4 w-4 text-yellow-400 sm:h-5 sm:w-5" />;
-  if (score >= 50) return <TrendingDown className="h-4 w-4 text-orange-400 sm:h-5 sm:w-5" />;
-  return <AlertTriangle className="h-4 w-4 text-red-400 sm:h-5 sm:w-5" />;
+function scoreTone(score: number) {
+  if (score >= 90) return { text: "text-positive", bar: "bg-positive", label: "Good" };
+  if (score >= 50) return { text: "text-warning", bar: "bg-warning", label: "Needs work" };
+  return { text: "text-destructive", bar: "bg-destructive", label: "Poor" };
 }
 
 export function PerformanceStats({ data }: PerformanceStatsProps) {
   const performanceScore = getPerformanceScore(data);
   const criticalIssuesCount = getCriticalIssuesCount(data);
+  const tone = scoreTone(performanceScore);
 
   const stats = [
     {
-      icon: getScoreIcon(performanceScore),
-      label: "Performance Score",
-      value: performanceScore,
-      color: getScoreColor(performanceScore),
-      tooltip: "Overall performance score based on WASM, GLB, and network metrics",
-    },
-    {
-      icon: <Database className="h-4 w-4 text-blue-400 sm:h-5 sm:w-5" />,
-      label: "Network Requests",
+      label: "Network requests",
       value: data.networkRequests.length,
-      color: "text-blue-400",
       tooltip: "Total HTTP requests across all domains and protocols",
     },
     {
-      icon: <Zap className="h-4 w-4 text-purple-400 sm:h-5 sm:w-5" />,
-      label: "WASM Modules",
+      label: "WASM modules",
       value: data.wasmModules.length,
-      color: "text-purple-400",
       tooltip: "WebAssembly modules with compilation and execution metrics",
     },
     {
-      icon: <CheckCircle className="h-4 w-4 text-orange-400 sm:h-5 sm:w-5" />,
-      label: "3D Models",
+      label: "3D models",
       value: data.glbFiles.length,
-      color: "text-orange-400",
       tooltip: "GLB/GLTF 3D model files with complexity analysis",
     },
     {
-      icon: <Globe className="h-4 w-4 text-cyan-400 sm:h-5 sm:w-5" />,
       label: "Domains",
       value: data.domains.length,
-      color: "text-cyan-400",
       tooltip: "Unique domains with DNS and connection analysis",
     },
     {
-      icon: <AlertTriangle className="h-4 w-4 text-red-400 sm:h-5 sm:w-5" />,
-      label: "Critical Issues",
+      label: "Critical issues",
       value: criticalIssuesCount,
-      color: "text-red-400",
       tooltip: "High-impact performance issues requiring immediate attention",
+      danger: criticalIssuesCount > 0,
     },
   ];
 
   return (
     <TooltipProvider>
-      <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-6">
-        {stats.map((stat, index) => (
-          <Tooltip key={index}>
+      <section
+        aria-label="Profile summary"
+        className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))]"
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="col-span-2 flex cursor-help flex-col justify-between gap-6 bg-card p-6 sm:col-span-3 lg:col-span-1">
+              <div className="flex items-baseline justify-between">
+                <span className="text-[13px] text-muted-foreground">Performance score</span>
+                <span className={`text-xs ${tone.text}`}>{tone.label}</span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="num text-5xl font-medium leading-none text-foreground">{performanceScore}</span>
+                <span className="num text-sm text-muted-foreground">/ 100</span>
+              </div>
+              <div className="h-1 overflow-hidden rounded-full bg-neutral-800">
+                <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${performanceScore}%` }} />
+              </div>
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>
+            <p>Overall performance score based on WASM, GLB, and network metrics</p>
+          </TooltipContent>
+        </Tooltip>
+
+        {stats.map((stat) => (
+          <Tooltip key={stat.label}>
             <TooltipTrigger asChild>
-              <Card className="cursor-help border-slate-700 bg-slate-800/50 transition-colors hover:bg-slate-800/70">
-                <CardContent className="p-3 sm:p-4">
-                  <div className="flex items-center space-x-2">
-                    {stat.icon}
-                    <div>
-                      <p className="text-xs font-medium text-slate-400 sm:text-sm">{stat.label}</p>
-                      <p className={`text-lg font-bold sm:text-2xl ${stat.color}`}>{stat.value}</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="flex cursor-help flex-col justify-between gap-6 bg-card p-5 transition-colors hover:bg-[#101012]">
+                <span className="text-[13px] text-muted-foreground">{stat.label}</span>
+                <span
+                  className={`num text-3xl font-medium leading-none ${stat.danger ? "text-destructive" : "text-foreground"}`}
+                >
+                  {stat.value}
+                </span>
+              </div>
             </TooltipTrigger>
             <TooltipContent>
               <p>{stat.tooltip}</p>
             </TooltipContent>
           </Tooltip>
         ))}
-      </div>
+      </section>
     </TooltipProvider>
   );
 }

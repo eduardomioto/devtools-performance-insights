@@ -2,33 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Night-shift instrument: black base, graphite surface steps, hairlines,
+  one amber signal colour. Depth comes from surface steps, never glow.
+*/
 @layer base {
   :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 84% 4.9%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 94.0%;
-    --radius: 0.75rem;
-    --chart-1: 173 58% 39%;
-    --chart-2: 12 76% 61%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    --background: 0 0% 0%; /* #000 page */
+    --foreground: 0 0% 93%; /* #ededed primary text */
+    --card: 240 3% 5%; /* #0c0c0d */
+    --card-foreground: 0 0% 93%;
+    --popover: 240 3% 7%; /* #111113 */
+    --popover-foreground: 0 0% 93%;
+    --primary: 0 0% 93%; /* off-white primary action */
+    --primary-foreground: 0 0% 4%;
+    --secondary: 240 3% 10%; /* #18181a raised */
+    --secondary-foreground: 0 0% 93%;
+    --muted: 240 3% 10%;
+    --muted-foreground: 240 3% 56%; /* #8b8b92 muted */
+    --accent: 240 3% 12%; /* hover surface */
+    --accent-foreground: 0 0% 93%;
+    --destructive: 358 75% 59%; /* #e5484d */
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3% 13%; /* hairline, ~8% of text on black */
+    --input: 240 3% 15%;
+    --ring: 38 92% 55%;
+    --radius: 0.625rem;
+    --signal: 38 92% 55%; /* #f5a524 amber, the one accent */
+    --positive: 151 50% 53%; /* #4cc38a */
+    --warning: 43 90% 60%;
+    --chart-1: 38 92% 55%;
+    --chart-2: 0 0% 78%;
+    --chart-3: 0 0% 52%;
+    --chart-4: 0 0% 34%;
+    --chart-5: 0 0% 22%;
   }
 }
 
@@ -36,35 +43,55 @@
   * {
     @apply border-border;
   }
+  html {
+    color-scheme: dark;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: hsl(var(--signal) / 0.3);
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
   }
 }
 
-/* Custom scrollbar for dark theme */
+@layer utilities {
+  .num {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  /* millisecond ruler, the product's signature */
+  .ms-ruler {
+    background-image: repeating-linear-gradient(
+      to right,
+      hsl(var(--foreground) / 0.14) 0 1px,
+      transparent 1px 10%
+    );
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
-
 ::-webkit-scrollbar-track {
-  @apply bg-muted;
+  background: transparent;
 }
-
 ::-webkit-scrollbar-thumb {
-  @apply bg-muted-foreground/30 rounded-full;
+  @apply rounded-full bg-white/10;
 }
-
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-muted-foreground/50;
+  @apply bg-white/20;
 }
 
-/* Mobile optimizations */
 @media (max-width: 768px) {
   .chart-container {
     height: 250px !important;
   }
-
   .mobile-scroll {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;

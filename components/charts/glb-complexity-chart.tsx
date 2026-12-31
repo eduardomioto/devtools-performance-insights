@@ -17,24 +17,24 @@ export function GlbComplexityChart({ data }: GlbComplexityChartProps) {
 
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-sm text-slate-100 sm:text-base">3D Model Complexity</CardTitle>
+          <CardTitle className="text-sm text-neutral-100 sm:text-base">3D Model Complexity</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex h-[200px] items-center justify-center text-slate-400">No 3D model data available</div>
+          <div className="flex h-[200px] items-center justify-center text-neutral-400">No 3D model data available</div>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card className="border-border bg-card">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-sm text-slate-100 sm:text-base">3D Model Complexity</CardTitle>
-            <CardDescription className="text-xs text-slate-400 sm:text-sm">
+            <CardTitle className="text-sm text-neutral-100 sm:text-base">3D Model Complexity</CardTitle>
+            <CardDescription className="text-xs text-neutral-400 sm:text-sm">
               GLB file size vs load time and complexity
             </CardDescription>
           </div>
@@ -43,7 +43,7 @@ export function GlbComplexityChart({ data }: GlbComplexityChartProps) {
               variant="outline"
               size="sm"
               onClick={() => setGlbZoom(Math.min(3, glbZoom * 1.2))}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ZoomIn className="h-3 w-3" />
             </Button>
@@ -51,7 +51,7 @@ export function GlbComplexityChart({ data }: GlbComplexityChartProps) {
               variant="outline"
               size="sm"
               onClick={() => setGlbZoom(Math.max(0.5, glbZoom / 1.2))}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ZoomOut className="h-3 w-3" />
             </Button>
@@ -59,7 +59,7 @@ export function GlbComplexityChart({ data }: GlbComplexityChartProps) {
               variant="outline"
               size="sm"
               onClick={resetGlbZoom}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <RotateCcw className="h-3 w-3" />
             </Button>
@@ -71,31 +71,31 @@ export function GlbComplexityChart({ data }: GlbComplexityChartProps) {
           <div style={{ width: `${100 * glbZoom}%` }}>
             <ChartContainer
               config={{
-                sizeMB: { label: "Size (MB)", color: "#f59e0b" },
-                loadTime: { label: "Load Time (ms)", color: "#ef4444" },
+                sizeMB: { label: "Size (MB)", color: "#e5c15a" },
+                loadTime: { label: "Load Time (ms)", color: "#e5484d" },
               }}
               className="h-[200px] sm:h-[300px]"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart data={data}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f22" />
                   <XAxis
                     dataKey="sizeMB"
                     name="Size (MB)"
-                    stroke="#9ca3af"
+                    stroke="#85858b"
                     fontSize={12}
                     tickFormatter={(value) => `${value.toFixed(1)}MB`}
                   />
-                  <YAxis dataKey="loadTime" name="Load Time (ms)" stroke="#9ca3af" fontSize={12} />
+                  <YAxis dataKey="loadTime" name="Load Time (ms)" stroke="#85858b" fontSize={12} />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
                     contentStyle={{
-                      backgroundColor: "#1e293b",
+                      backgroundColor: "#111113",
                       border: "1px solid #475569",
                       borderRadius: "8px",
                     }}
                   />
-                  <Scatter dataKey="loadTime" fill="#f59e0b" />
+                  <Scatter dataKey="loadTime" fill="#e5c15a" />
                 </ScatterChart>
               </ResponsiveContainer>
             </ChartContainer>

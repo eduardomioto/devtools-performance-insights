@@ -137,7 +137,7 @@ export default function IssuesAnalysis({ data }: IssuesAnalysisProps) {
         <Card>
           <CardContent className="p-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-red-600">
+              <div className="text-2xl font-medium text-red-400">
                 {issues.filter((i) => i.severity === "high").length}
               </div>
               <div className="text-sm text-gray-600">High Priority Issues</div>
@@ -148,7 +148,7 @@ export default function IssuesAnalysis({ data }: IssuesAnalysisProps) {
         <Card>
           <CardContent className="p-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-orange-600">
+              <div className="text-2xl font-medium text-orange-400">
                 {issues.filter((i) => i.severity === "medium").length}
               </div>
               <div className="text-sm text-gray-600">Medium Priority Issues</div>
@@ -159,7 +159,7 @@ export default function IssuesAnalysis({ data }: IssuesAnalysisProps) {
         <Card>
           <CardContent className="p-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-600">
+              <div className="text-2xl font-medium text-yellow-400">
                 {issues.filter((i) => i.severity === "low").length}
               </div>
               <div className="text-sm text-gray-600">Low Priority Issues</div>
@@ -214,8 +214,8 @@ export default function IssuesAnalysis({ data }: IssuesAnalysisProps) {
 
                 <div className="space-y-2">
                   <p className="text-sm text-gray-600">{issue.description}</p>
-                  <div className="rounded border border-orange-200 bg-orange-50 p-2">
-                    <p className="text-sm text-orange-800">
+                  <div className="rounded border border-border bg-white/[0.03] p-2">
+                    <p className="text-sm text-neutral-300">
                       <strong>Impact:</strong> {issue.impact}
                     </p>
                   </div>

@@ -271,13 +271,13 @@ instancedGeometry.instanceCount = instanceCount;`,
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
       case "easy":
-        return "bg-green-900/20 text-green-400 border-green-800";
+        return "bg-white/[0.02] text-green-400 border-border";
       case "medium":
-        return "bg-yellow-900/20 text-yellow-400 border-yellow-800";
+        return "bg-white/[0.02] text-yellow-400 border-border";
       case "hard":
-        return "bg-red-900/20 text-red-400 border-red-800";
+        return "bg-white/[0.02] text-red-400 border-border";
       default:
-        return "bg-slate-900/20 text-slate-400 border-slate-800";
+        return "bg-neutral-900/20 text-neutral-400 border-neutral-800";
     }
   };
 
@@ -291,37 +291,37 @@ instancedGeometry.instanceCount = instanceCount;`,
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Optimization Roadmap Summary */}
-      <Card className="border-blue-800 bg-gradient-to-r from-blue-900/20 to-purple-900/20">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-blue-400">
+          <CardTitle className="flex items-center gap-2 text-neutral-200">
             <Lightbulb className="h-5 w-5" />
             Advanced Performance Optimization Roadmap
           </CardTitle>
-          <CardDescription className="text-blue-300">
+          <CardDescription className="text-neutral-300">
             Comprehensive optimization strategy for complex web applications with WASM, 3D graphics, and multi-protocol
             architecture
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-lg border border-red-800 bg-red-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-red-400">{criticalRecs.length}</div>
-              <div className="text-sm text-red-300">Critical Priority</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-red-400">{criticalRecs.length}</div>
+              <div className="text-sm text-neutral-300">Critical Priority</div>
               <div className="mt-1 text-xs text-red-400">Immediate Action Required</div>
             </div>
-            <div className="rounded-lg border border-orange-800 bg-orange-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-orange-400">{highRecs.length}</div>
-              <div className="text-sm text-orange-300">High Priority</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-orange-400">{highRecs.length}</div>
+              <div className="text-sm text-neutral-300">High Priority</div>
               <div className="mt-1 text-xs text-orange-400">Next 2 Weeks</div>
             </div>
-            <div className="rounded-lg border border-yellow-800 bg-yellow-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-yellow-400">{mediumRecs.length}</div>
-              <div className="text-sm text-yellow-300">Medium Priority</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-yellow-400">{mediumRecs.length}</div>
+              <div className="text-sm text-neutral-300">Medium Priority</div>
               <div className="mt-1 text-xs text-yellow-400">Next Month</div>
             </div>
-            <div className="rounded-lg border border-green-800 bg-green-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-green-400">{quickWins.length}</div>
-              <div className="text-sm text-green-300">Quick Wins</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-green-400">{quickWins.length}</div>
+              <div className="text-sm text-neutral-300">Quick Wins</div>
               <div className="mt-1 text-xs text-green-400">High Impact/Low Effort</div>
             </div>
           </div>
@@ -331,20 +331,20 @@ instancedGeometry.instanceCount = instanceCount;`,
       {/* Recommendations Tabs */}
       <Tabs defaultValue="critical" className="space-y-4">
         <div className="mobile-scroll">
-          <TabsList className="grid w-full min-w-max grid-cols-2 border-slate-700 bg-slate-800/50 lg:min-w-0 lg:grid-cols-5">
-            <TabsTrigger value="critical" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsList className="grid w-full min-w-max grid-cols-2 border-border bg-card lg:min-w-0 lg:grid-cols-5">
+            <TabsTrigger value="critical" className="text-xs data-[state=active]:bg-neutral-700 sm:text-sm">
               Critical
             </TabsTrigger>
-            <TabsTrigger value="high" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+            <TabsTrigger value="high" className="text-xs data-[state=active]:bg-neutral-700 sm:text-sm">
               High Priority
             </TabsTrigger>
-            <TabsTrigger value="medium" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+            <TabsTrigger value="medium" className="text-xs data-[state=active]:bg-neutral-700 sm:text-sm">
               Medium
             </TabsTrigger>
-            <TabsTrigger value="quick-wins" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+            <TabsTrigger value="quick-wins" className="text-xs data-[state=active]:bg-neutral-700 sm:text-sm">
               Quick Wins
             </TabsTrigger>
-            <TabsTrigger value="all" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+            <TabsTrigger value="all" className="text-xs data-[state=active]:bg-neutral-700 sm:text-sm">
               All
             </TabsTrigger>
           </TabsList>
@@ -393,38 +393,38 @@ function RecommendationsList({ recommendations, title }: { recommendations: Adva
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
       case "easy":
-        return "bg-green-900/20 text-green-400 border-green-800";
+        return "bg-white/[0.02] text-green-400 border-border";
       case "medium":
-        return "bg-yellow-900/20 text-yellow-400 border-yellow-800";
+        return "bg-white/[0.02] text-yellow-400 border-border";
       case "hard":
-        return "bg-red-900/20 text-red-400 border-red-800";
+        return "bg-white/[0.02] text-red-400 border-border";
       default:
-        return "bg-slate-900/20 text-slate-400 border-slate-800";
+        return "bg-neutral-900/20 text-neutral-400 border-neutral-800";
     }
   };
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card className="border-border bg-card">
       <CardHeader>
-        <CardTitle className="text-slate-100">{title}</CardTitle>
-        <CardDescription className="text-slate-400">
+        <CardTitle className="text-neutral-100">{title}</CardTitle>
+        <CardDescription className="text-neutral-400">
           {recommendations.length} optimization strategies with detailed implementation guides
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
           {recommendations.map((rec) => (
-            <div key={rec.id} className="space-y-4 rounded-lg border border-slate-600 p-4 sm:p-6">
+            <div key={rec.id} className="space-y-4 rounded-lg border border-border p-4 sm:p-6">
               <div className="flex items-start justify-between">
                 <div className="flex flex-1 items-center space-x-3">
                   {rec.icon}
                   <div className="flex-1">
-                    <h3 className="text-sm font-semibold text-slate-100 sm:text-base">{rec.title}</h3>
+                    <h3 className="text-sm font-semibold text-neutral-100 sm:text-base">{rec.title}</h3>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <Badge variant={getPriorityColor(rec.priority) as any} className="text-xs">
                         {rec.priority.toUpperCase()}
                       </Badge>
-                      <Badge variant="outline" className="border-slate-600 text-xs text-slate-300">
+                      <Badge variant="outline" className="border-border text-xs text-neutral-300">
                         {rec.category}
                       </Badge>
                       <span
@@ -432,26 +432,26 @@ function RecommendationsList({ recommendations, title }: { recommendations: Adva
                       >
                         {rec.difficulty}
                       </span>
-                      <Badge variant="outline" className="border-slate-600 text-xs text-slate-300">
+                      <Badge variant="outline" className="border-border text-xs text-neutral-300">
                         {rec.timeToImplement}
                       </Badge>
                     </div>
                   </div>
                 </div>
                 <div className="ml-4 text-right">
-                  <div className="text-sm font-medium text-slate-100">{rec.expectedImprovement}</div>
+                  <div className="text-sm font-medium text-neutral-100">{rec.expectedImprovement}</div>
                   <Progress value={rec.estimatedImpact} className="mt-1 w-20" />
                 </div>
               </div>
 
-              <p className="text-sm text-slate-300">{rec.description}</p>
+              <p className="text-sm text-neutral-300">{rec.description}</p>
 
-              <div className="rounded border border-blue-800 bg-blue-900/20 p-3">
-                <p className="mb-2 text-sm font-medium text-blue-400">Expected Performance Impact:</p>
-                <p className="text-sm text-blue-200">{rec.expectedImprovement}</p>
+              <div className="rounded border border-border bg-white/[0.03] p-3">
+                <p className="mb-2 text-sm font-medium text-neutral-200">Expected Performance Impact:</p>
+                <p className="text-sm text-neutral-300">{rec.expectedImprovement}</p>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {rec.affectedMetrics.map((metric) => (
-                    <Badge key={metric} variant="outline" className="border-blue-700 text-xs text-blue-300">
+                    <Badge key={metric} variant="outline" className="border-border text-xs text-neutral-300">
                       {metric}
                     </Badge>
                   ))}
@@ -460,11 +460,11 @@ function RecommendationsList({ recommendations, title }: { recommendations: Adva
 
               <div className="space-y-3">
                 <div>
-                  <p className="mb-2 text-sm font-medium text-slate-100">Implementation Steps:</p>
-                  <ul className="space-y-1 text-sm text-slate-300">
+                  <p className="mb-2 text-sm font-medium text-neutral-100">Implementation Steps:</p>
+                  <ul className="space-y-1 text-sm text-neutral-300">
                     {rec.implementation.map((step, index) => (
                       <li key={index} className="flex items-start space-x-2">
-                        <span className="mt-1 text-xs text-blue-400">•</span>
+                        <span className="mt-1 text-xs text-neutral-200">•</span>
                         <span>{step}</span>
                       </li>
                     ))}
@@ -473,8 +473,8 @@ function RecommendationsList({ recommendations, title }: { recommendations: Adva
 
                 {rec.codeExample && (
                   <div>
-                    <p className="mb-2 text-sm font-medium text-slate-100">Code Example:</p>
-                    <pre className="overflow-x-auto rounded border border-slate-600 bg-slate-900/50 p-3 text-xs text-slate-300">
+                    <p className="mb-2 text-sm font-medium text-neutral-100">Code Example:</p>
+                    <pre className="overflow-x-auto rounded border border-border bg-neutral-900/50 p-3 text-xs text-neutral-300">
                       <code>{rec.codeExample}</code>
                     </pre>
                   </div>
@@ -482,10 +482,10 @@ function RecommendationsList({ recommendations, title }: { recommendations: Adva
 
                 {rec.prerequisites.length > 0 && (
                   <div>
-                    <p className="mb-2 text-sm font-medium text-slate-100">Prerequisites:</p>
+                    <p className="mb-2 text-sm font-medium text-neutral-100">Prerequisites:</p>
                     <div className="flex flex-wrap gap-1">
                       {rec.prerequisites.map((prereq) => (
-                        <Badge key={prereq} variant="outline" className="border-slate-600 text-xs text-slate-400">
+                        <Badge key={prereq} variant="outline" className="border-border text-xs text-neutral-400">
                           {prereq}
                         </Badge>
                       ))}
@@ -494,15 +494,15 @@ function RecommendationsList({ recommendations, title }: { recommendations: Adva
                 )}
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-600 pt-3">
-                <div className="flex items-center space-x-4 text-xs text-slate-400">
+              <div className="flex items-center justify-between border-t border-border pt-3">
+                <div className="flex items-center space-x-4 text-xs text-neutral-400">
                   <span>Impact Score: {rec.estimatedImpact}%</span>
                   <span>Time: {rec.timeToImplement}</span>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="border-slate-600 bg-transparent text-slate-300 hover:bg-slate-700"
+                  className="border-border bg-transparent text-neutral-300 hover:bg-neutral-700"
                 >
                   <CheckCircle className="mr-1 h-3 w-3" />
                   Mark as Planned

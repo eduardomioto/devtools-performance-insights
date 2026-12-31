@@ -17,24 +17,24 @@ export function ProtocolPerformanceChart({ data }: ProtocolPerformanceChartProps
 
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-sm text-slate-100 sm:text-base">Protocol Performance</CardTitle>
+          <CardTitle className="text-sm text-neutral-100 sm:text-base">Protocol Performance</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex h-[200px] items-center justify-center text-slate-400">No protocol data available</div>
+          <div className="flex h-[200px] items-center justify-center text-neutral-400">No protocol data available</div>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card className="border-border bg-card">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-sm text-slate-100 sm:text-base">Protocol Performance</CardTitle>
-            <CardDescription className="text-xs text-slate-400 sm:text-sm">
+            <CardTitle className="text-sm text-neutral-100 sm:text-base">Protocol Performance</CardTitle>
+            <CardDescription className="text-xs text-neutral-400 sm:text-sm">
               HTTP/1.1 vs HTTP/2 vs HTTP/3 comparison
             </CardDescription>
           </div>
@@ -43,7 +43,7 @@ export function ProtocolPerformanceChart({ data }: ProtocolPerformanceChartProps
               variant="outline"
               size="sm"
               onClick={() => setProtocolZoom(Math.min(3, protocolZoom * 1.2))}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ZoomIn className="h-3 w-3" />
             </Button>
@@ -51,7 +51,7 @@ export function ProtocolPerformanceChart({ data }: ProtocolPerformanceChartProps
               variant="outline"
               size="sm"
               onClick={() => setProtocolZoom(Math.max(0.5, protocolZoom / 1.2))}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ZoomOut className="h-3 w-3" />
             </Button>
@@ -59,7 +59,7 @@ export function ProtocolPerformanceChart({ data }: ProtocolPerformanceChartProps
               variant="outline"
               size="sm"
               onClick={resetProtocolZoom}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <RotateCcw className="h-3 w-3" />
             </Button>
@@ -71,26 +71,26 @@ export function ProtocolPerformanceChart({ data }: ProtocolPerformanceChartProps
           <div style={{ width: `${100 * protocolZoom}%` }}>
             <ChartContainer
               config={{
-                requests: { label: "Requests", color: "#3b82f6" },
-                avgLatency: { label: "Avg Latency (ms)", color: "#ef4444" },
+                requests: { label: "Requests", color: "#f5a524" },
+                avgLatency: { label: "Avg Latency (ms)", color: "#e5484d" },
               }}
               className="h-[200px] sm:h-[300px]"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis dataKey="protocol" stroke="#9ca3af" fontSize={12} />
-                  <YAxis stroke="#9ca3af" fontSize={12} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f22" />
+                  <XAxis dataKey="protocol" stroke="#85858b" fontSize={12} />
+                  <YAxis stroke="#85858b" fontSize={12} />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
                     contentStyle={{
-                      backgroundColor: "#1e293b",
+                      backgroundColor: "#111113",
                       border: "1px solid #475569",
                       borderRadius: "8px",
                     }}
                   />
-                  <Bar dataKey="requests" fill="#3b82f6" />
-                  <Bar dataKey="avgLatency" fill="#ef4444" />
+                  <Bar dataKey="requests" fill="#f5a524" />
+                  <Bar dataKey="avgLatency" fill="#5a5a60" />
                 </BarChart>
               </ResponsiveContainer>
             </ChartContainer>

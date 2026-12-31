@@ -17,24 +17,24 @@ export function WasmPerformanceChart({ data }: WasmPerformanceChartProps) {
 
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-sm text-slate-100 sm:text-base">WASM Module Performance</CardTitle>
+          <CardTitle className="text-sm text-neutral-100 sm:text-base">WASM Module Performance</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex h-[200px] items-center justify-center text-slate-400">No WASM data available</div>
+          <div className="flex h-[200px] items-center justify-center text-neutral-400">No WASM data available</div>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card className="border-border bg-card">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-sm text-slate-100 sm:text-base">WASM Module Performance</CardTitle>
-            <CardDescription className="text-xs text-slate-400 sm:text-sm">
+            <CardTitle className="text-sm text-neutral-100 sm:text-base">WASM Module Performance</CardTitle>
+            <CardDescription className="text-xs text-neutral-400 sm:text-sm">
               Load, compile, and instantiate times
             </CardDescription>
           </div>
@@ -43,7 +43,7 @@ export function WasmPerformanceChart({ data }: WasmPerformanceChartProps) {
               variant="outline"
               size="sm"
               onClick={() => setWasmZoom(Math.min(3, wasmZoom * 1.2))}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ZoomIn className="h-3 w-3" />
             </Button>
@@ -51,7 +51,7 @@ export function WasmPerformanceChart({ data }: WasmPerformanceChartProps) {
               variant="outline"
               size="sm"
               onClick={() => setWasmZoom(Math.max(0.5, wasmZoom / 1.2))}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ZoomOut className="h-3 w-3" />
             </Button>
@@ -59,7 +59,7 @@ export function WasmPerformanceChart({ data }: WasmPerformanceChartProps) {
               variant="outline"
               size="sm"
               onClick={resetWasmZoom}
-              className="border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600"
+              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <RotateCcw className="h-3 w-3" />
             </Button>
@@ -71,31 +71,31 @@ export function WasmPerformanceChart({ data }: WasmPerformanceChartProps) {
           <div style={{ width: `${100 * wasmZoom}%` }}>
             <ChartContainer
               config={{
-                loadTime: { label: "Load Time (ms)", color: "#3b82f6" },
-                compileTime: { label: "Compile Time (ms)", color: "#8b5cf6" },
+                loadTime: { label: "Load Time (ms)", color: "#f5a524" },
+                compileTime: { label: "Compile Time (ms)", color: "#a1a1a6" },
                 instantiateTime: {
                   label: "Instantiate Time (ms)",
-                  color: "#10b981",
+                  color: "#4cc38a",
                 },
               }}
               className="h-[200px] sm:h-[300px]"
             >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data} layout="horizontal">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                  <XAxis type="number" stroke="#9ca3af" fontSize={12} />
-                  <YAxis dataKey="name" type="category" width={80} stroke="#9ca3af" fontSize={10} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f22" />
+                  <XAxis type="number" stroke="#85858b" fontSize={12} />
+                  <YAxis dataKey="name" type="category" width={80} stroke="#85858b" fontSize={10} />
                   <ChartTooltip
                     content={<ChartTooltipContent />}
                     contentStyle={{
-                      backgroundColor: "#1e293b",
+                      backgroundColor: "#111113",
                       border: "1px solid #475569",
                       borderRadius: "8px",
                     }}
                   />
-                  <Bar dataKey="loadTime" stackId="a" fill="#3b82f6" />
-                  <Bar dataKey="compileTime" stackId="a" fill="#8b5cf6" />
-                  <Bar dataKey="instantiateTime" stackId="a" fill="#10b981" />
+                  <Bar dataKey="loadTime" stackId="a" fill="#f5a524" />
+                  <Bar dataKey="compileTime" stackId="a" fill="#a1a1a6" />
+                  <Bar dataKey="instantiateTime" stackId="a" fill="#4cc38a" />
                 </BarChart>
               </ResponsiveContainer>
             </ChartContainer>

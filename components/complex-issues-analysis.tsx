@@ -142,15 +142,15 @@ export default function ComplexIssuesAnalysis({ data }: ComplexIssuesAnalysisPro
   const getSeverityBgColor = (severity: string) => {
     switch (severity) {
       case "critical":
-        return "bg-red-900/20 border-red-800";
+        return "bg-white/[0.02] border-border";
       case "high":
-        return "bg-orange-900/20 border-orange-800";
+        return "bg-white/[0.02] border-border";
       case "medium":
-        return "bg-yellow-900/20 border-yellow-800";
+        return "bg-white/[0.02] border-border";
       case "low":
-        return "bg-blue-900/20 border-blue-800";
+        return "bg-white/[0.03] border-border";
       default:
-        return "bg-slate-900/20 border-slate-800";
+        return "bg-neutral-900/20 border-neutral-800";
     }
   };
 
@@ -179,25 +179,25 @@ export default function ComplexIssuesAnalysis({ data }: ComplexIssuesAnalysisPro
     <div className="space-y-4 sm:space-y-6">
       {/* Critical Issues Alert */}
       {criticalIssues.length > 0 && (
-        <Card className="border-red-800 bg-red-900/20">
+        <Card className="border-border bg-white/[0.02]">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-red-400">
               <AlertTriangle className="h-5 w-5" />
               Critical Performance Issues Detected
             </CardTitle>
-            <CardDescription className="text-red-300">
+            <CardDescription className="text-neutral-300">
               {criticalIssues.length} critical issues requiring immediate attention
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {criticalIssues.map((issue) => (
-                <div key={issue.id} className="rounded-lg bg-red-800/20 p-3">
+                <div key={issue.id} className="rounded-lg bg-white/[0.02] p-3">
                   <div className="mb-2 flex items-center space-x-2">
                     {issue.icon}
-                    <h4 className="font-medium text-red-200">{issue.title}</h4>
+                    <h4 className="font-medium text-neutral-300">{issue.title}</h4>
                   </div>
-                  <p className="text-sm text-red-300">{issue.estimatedSavings}</p>
+                  <p className="text-sm text-neutral-300">{issue.estimatedSavings}</p>
                 </div>
               ))}
             </div>
@@ -207,58 +207,58 @@ export default function ComplexIssuesAnalysis({ data }: ComplexIssuesAnalysisPro
 
       {/* Summary Statistics */}
       <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card className="border-border bg-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-center">
-              <div className="text-xl font-bold text-red-400 sm:text-2xl">{severityStats.critical || 0}</div>
-              <div className="text-xs text-slate-400 sm:text-sm">Critical Issues</div>
+              <div className="text-xl font-medium text-red-400 sm:text-2xl">{severityStats.critical || 0}</div>
+              <div className="text-xs text-neutral-400 sm:text-sm">Critical Issues</div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card className="border-border bg-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-center">
-              <div className="text-xl font-bold text-orange-400 sm:text-2xl">{severityStats.high || 0}</div>
-              <div className="text-xs text-slate-400 sm:text-sm">High Priority</div>
+              <div className="text-xl font-medium text-orange-400 sm:text-2xl">{severityStats.high || 0}</div>
+              <div className="text-xs text-neutral-400 sm:text-sm">High Priority</div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card className="border-border bg-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-center">
-              <div className="text-xl font-bold text-yellow-400 sm:text-2xl">{severityStats.medium || 0}</div>
-              <div className="text-xs text-slate-400 sm:text-sm">Medium Priority</div>
+              <div className="text-xl font-medium text-yellow-400 sm:text-2xl">{severityStats.medium || 0}</div>
+              <div className="text-xs text-neutral-400 sm:text-sm">Medium Priority</div>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-700 bg-slate-800/50">
+        <Card className="border-border bg-card">
           <CardContent className="p-3 sm:p-4">
             <div className="text-center">
-              <div className="text-xl font-bold text-blue-400 sm:text-2xl">{severityStats.low || 0}</div>
-              <div className="text-xs text-slate-400 sm:text-sm">Low Priority</div>
+              <div className="text-xl font-medium text-neutral-200 sm:text-2xl">{severityStats.low || 0}</div>
+              <div className="text-xs text-neutral-400 sm:text-sm">Low Priority</div>
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Issues by Category */}
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-slate-100">Issues by Category</CardTitle>
-          <CardDescription className="text-slate-400">
+          <CardTitle className="text-neutral-100">Issues by Category</CardTitle>
+          <CardDescription className="text-neutral-400">
             Distribution of performance issues across different system components
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(categoryStats).map(([category, count]) => (
-              <div key={category} className="flex items-center justify-between rounded-lg bg-slate-700/30 p-3">
+              <div key={category} className="flex items-center justify-between rounded-lg bg-white/[0.03] p-3">
                 <div className="flex items-center space-x-2">
-                  <span className="font-medium text-slate-100">{category}</span>
-                  <Badge variant="outline" className="border-slate-600 text-slate-300">
+                  <span className="font-medium text-neutral-100">{category}</span>
+                  <Badge variant="outline" className="border-border text-neutral-300">
                     {count}
                   </Badge>
                 </div>
@@ -273,26 +273,35 @@ export default function ComplexIssuesAnalysis({ data }: ComplexIssuesAnalysisPro
       <Tabs defaultValue="all" className="space-y-4">
         {/* Fixed: Mobile scroll and responsive layout */}
         <div className="overflow-x-auto">
-          <TabsList className="grid w-full min-w-fit grid-cols-2 border-slate-700 bg-slate-800/50 lg:grid-cols-5">
-            <TabsTrigger value="all" className="whitespace-nowrap text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsList className="grid w-full min-w-fit grid-cols-2 border-border bg-card lg:grid-cols-5">
+            <TabsTrigger
+              value="all"
+              className="whitespace-nowrap text-xs data-[state=active]:bg-neutral-700 sm:text-sm"
+            >
               All Issues
             </TabsTrigger>
             <TabsTrigger
               value="critical"
-              className="whitespace-nowrap text-xs data-[state=active]:bg-slate-700 sm:text-sm"
+              className="whitespace-nowrap text-xs data-[state=active]:bg-neutral-700 sm:text-sm"
             >
               Critical
             </TabsTrigger>
-            <TabsTrigger value="high" className="whitespace-nowrap text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+            <TabsTrigger
+              value="high"
+              className="whitespace-nowrap text-xs data-[state=active]:bg-neutral-700 sm:text-sm"
+            >
               High
             </TabsTrigger>
             <TabsTrigger
               value="medium"
-              className="whitespace-nowrap text-xs data-[state=active]:bg-slate-700 sm:text-sm"
+              className="whitespace-nowrap text-xs data-[state=active]:bg-neutral-700 sm:text-sm"
             >
               Medium
             </TabsTrigger>
-            <TabsTrigger value="low" className="whitespace-nowrap text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+            <TabsTrigger
+              value="low"
+              className="whitespace-nowrap text-xs data-[state=active]:bg-neutral-700 sm:text-sm"
+            >
               Low
             </TabsTrigger>
           </TabsList>
@@ -352,23 +361,23 @@ function IssuesList({ issues }: { issues: ComplexIssue[] }) {
   const getSeverityBgColor = (severity: string) => {
     switch (severity) {
       case "critical":
-        return "bg-red-900/20 border-red-800";
+        return "bg-white/[0.02] border-border";
       case "high":
-        return "bg-orange-900/20 border-orange-800";
+        return "bg-white/[0.02] border-border";
       case "medium":
-        return "bg-yellow-900/20 border-yellow-800";
+        return "bg-white/[0.02] border-border";
       case "low":
-        return "bg-blue-900/20 border-blue-800";
+        return "bg-white/[0.03] border-border";
       default:
-        return "bg-slate-900/20 border-slate-800";
+        return "bg-neutral-900/20 border-neutral-800";
     }
   };
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card className="border-border bg-card">
       <CardHeader>
-        <CardTitle className="text-slate-100">Detailed Issues Analysis</CardTitle>
-        <CardDescription className="text-slate-400">
+        <CardTitle className="text-neutral-100">Detailed Issues Analysis</CardTitle>
+        <CardDescription className="text-neutral-400">
           {issues.length} issues with comprehensive impact assessment and optimization potential
         </CardDescription>
       </CardHeader>
@@ -380,35 +389,35 @@ function IssuesList({ issues }: { issues: ComplexIssue[] }) {
                 <div className="flex flex-1 items-center space-x-2">
                   {issue.icon}
                   <div className="flex-1">
-                    <h3 className="font-semibold text-slate-100">{issue.title}</h3>
+                    <h3 className="font-semibold text-neutral-100">{issue.title}</h3>
                     <div className="mt-1 flex flex-wrap items-center gap-2">
                       <Badge variant={getSeverityColor(issue.severity) as any} className="text-xs">
                         {issue.severity.toUpperCase()}
                       </Badge>
-                      <Badge variant="outline" className="border-slate-600 text-xs text-slate-300">
+                      <Badge variant="outline" className="border-border text-xs text-neutral-300">
                         {issue.category}
                       </Badge>
-                      <span className="text-xs text-slate-400">{issue.metric}</span>
+                      <span className="text-xs text-neutral-400">{issue.metric}</span>
                     </div>
                   </div>
                 </div>
                 <div className="ml-4 text-right">
-                  <div className="text-sm font-medium text-slate-100">{issue.estimatedSavings}</div>
+                  <div className="text-sm font-medium text-neutral-100">{issue.estimatedSavings}</div>
                   <Progress value={getSeverityScore(issue.severity)} className="mt-1 w-20" />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <p className="text-sm text-slate-300">{issue.description}</p>
+                <p className="text-sm text-neutral-300">{issue.description}</p>
                 <div
                   className={`rounded border p-3 ${
                     issue.severity === "critical"
-                      ? "border-red-700 bg-red-800/20"
+                      ? "border-border bg-white/[0.02]"
                       : issue.severity === "high"
-                        ? "border-orange-700 bg-orange-800/20"
+                        ? "border-border bg-white/[0.02]"
                         : issue.severity === "medium"
-                          ? "border-yellow-700 bg-yellow-800/20"
-                          : "border-blue-700 bg-blue-800/20"
+                          ? "border-border bg-white/[0.02]"
+                          : "border-border bg-white/[0.03]"
                   }`}
                 >
                   <p className="mb-1 text-sm font-medium">
@@ -418,7 +427,7 @@ function IssuesList({ issues }: { issues: ComplexIssue[] }) {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-600 pt-2 text-xs text-slate-400">
+              <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-neutral-400">
                 <span>Affected Resources: {issue.affectedResources}</span>
                 <span>Optimization Potential: {issue.estimatedSavings}</span>
               </div>

@@ -138,13 +138,13 @@ export default function Recommendations({ data }: RecommendationsProps) {
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
       case "easy":
-        return "bg-green-900/30 text-green-400 border-green-700";
+        return "bg-white/[0.02] text-green-400 border-border";
       case "medium":
-        return "bg-yellow-900/30 text-yellow-400 border-yellow-700";
+        return "bg-white/[0.02] text-yellow-400 border-border";
       case "hard":
-        return "bg-red-900/30 text-red-400 border-red-700";
+        return "bg-white/[0.02] text-red-400 border-border";
       default:
-        return "bg-slate-900/30 text-slate-400 border-slate-700";
+        return "bg-neutral-900/30 text-neutral-400 border-border";
     }
   };
 
@@ -156,29 +156,29 @@ export default function Recommendations({ data }: RecommendationsProps) {
   return (
     <div className="space-y-6">
       {/* Summary - Fixed: Dark theme colors */}
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-slate-100">
+          <CardTitle className="flex items-center gap-2 text-neutral-100">
             <Lightbulb className="h-5 w-5" />
             Performance Optimization Roadmap
           </CardTitle>
-          <CardDescription className="text-slate-400">
+          <CardDescription className="text-neutral-400">
             Prioritized recommendations to improve your application's performance
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-lg border border-red-800 bg-red-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-red-400">{highPriorityRecs.length}</div>
-              <div className="text-sm text-red-300">High Priority</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-red-400">{highPriorityRecs.length}</div>
+              <div className="text-sm text-neutral-300">High Priority</div>
             </div>
-            <div className="rounded-lg border border-yellow-800 bg-yellow-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-yellow-400">{mediumPriorityRecs.length}</div>
-              <div className="text-sm text-yellow-300">Medium Priority</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-yellow-400">{mediumPriorityRecs.length}</div>
+              <div className="text-sm text-neutral-300">Medium Priority</div>
             </div>
-            <div className="rounded-lg border border-green-800 bg-green-900/20 p-4 text-center">
-              <div className="text-2xl font-bold text-green-400">{quickWins.length}</div>
-              <div className="text-sm text-green-300">Quick Wins</div>
+            <div className="rounded-lg border border-border bg-white/[0.02] p-4 text-center">
+              <div className="text-2xl font-medium text-green-400">{quickWins.length}</div>
+              <div className="text-sm text-neutral-300">Quick Wins</div>
             </div>
           </div>
         </CardContent>
@@ -186,24 +186,24 @@ export default function Recommendations({ data }: RecommendationsProps) {
 
       {/* Recommendations Tabs */}
       <Tabs defaultValue="priority" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3 border-slate-700 bg-slate-800/50">
-          <TabsTrigger value="priority" className="data-[state=active]:bg-slate-700">
+        <TabsList className="grid w-full grid-cols-3 border-border bg-card">
+          <TabsTrigger value="priority" className="data-[state=active]:bg-neutral-700">
             By Priority
           </TabsTrigger>
-          <TabsTrigger value="category" className="data-[state=active]:bg-slate-700">
+          <TabsTrigger value="category" className="data-[state=active]:bg-neutral-700">
             By Category
           </TabsTrigger>
-          <TabsTrigger value="quick-wins" className="data-[state=active]:bg-slate-700">
+          <TabsTrigger value="quick-wins" className="data-[state=active]:bg-neutral-700">
             Quick Wins
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="priority" className="space-y-4">
           {/* High Priority */}
-          <Card className="border-slate-700 bg-slate-800/50">
+          <Card className="border-border bg-card">
             <CardHeader>
               <CardTitle className="text-red-400">High Priority Recommendations</CardTitle>
-              <CardDescription className="text-slate-400">
+              <CardDescription className="text-neutral-400">
                 Address these issues first for maximum impact
               </CardDescription>
             </CardHeader>
@@ -217,10 +217,10 @@ export default function Recommendations({ data }: RecommendationsProps) {
           </Card>
 
           {/* Medium Priority */}
-          <Card className="border-slate-700 bg-slate-800/50">
+          <Card className="border-border bg-card">
             <CardHeader>
               <CardTitle className="text-yellow-400">Medium Priority Recommendations</CardTitle>
-              <CardDescription className="text-slate-400">
+              <CardDescription className="text-neutral-400">
                 Important optimizations for continued improvement
               </CardDescription>
             </CardHeader>
@@ -234,10 +234,10 @@ export default function Recommendations({ data }: RecommendationsProps) {
           </Card>
 
           {/* Low Priority */}
-          <Card className="border-slate-700 bg-slate-800/50">
+          <Card className="border-border bg-card">
             <CardHeader>
-              <CardTitle className="text-slate-400">Low Priority Recommendations</CardTitle>
-              <CardDescription className="text-slate-400">Nice-to-have optimizations for polish</CardDescription>
+              <CardTitle className="text-neutral-400">Low Priority Recommendations</CardTitle>
+              <CardDescription className="text-neutral-400">Nice-to-have optimizations for polish</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
@@ -255,10 +255,10 @@ export default function Recommendations({ data }: RecommendationsProps) {
             if (categoryRecs.length === 0) return null;
 
             return (
-              <Card key={category} className="border-slate-700 bg-slate-800/50">
+              <Card key={category} className="border-border bg-card">
                 <CardHeader>
-                  <CardTitle className="text-slate-100">{category} Optimizations</CardTitle>
-                  <CardDescription className="text-slate-400">{categoryRecs.length} recommendations</CardDescription>
+                  <CardTitle className="text-neutral-100">{category} Optimizations</CardTitle>
+                  <CardDescription className="text-neutral-400">{categoryRecs.length} recommendations</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -273,10 +273,10 @@ export default function Recommendations({ data }: RecommendationsProps) {
         </TabsContent>
 
         <TabsContent value="quick-wins" className="space-y-4">
-          <Card className="border-slate-700 bg-slate-800/50">
+          <Card className="border-border bg-card">
             <CardHeader>
               <CardTitle className="text-green-400">Quick Wins</CardTitle>
-              <CardDescription className="text-slate-400">
+              <CardDescription className="text-neutral-400">
                 Easy to implement optimizations with good impact
               </CardDescription>
             </CardHeader>
@@ -311,26 +311,26 @@ function RecommendationCard({ recommendation }: { recommendation: Recommendation
   const getDifficultyColor = (difficulty: string) => {
     switch (difficulty) {
       case "easy":
-        return "bg-green-900/30 text-green-400 border border-green-700";
+        return "bg-white/[0.02] text-green-400 border border-border";
       case "medium":
-        return "bg-yellow-900/30 text-yellow-400 border border-yellow-700";
+        return "bg-white/[0.02] text-yellow-400 border border-border";
       case "hard":
-        return "bg-red-900/30 text-red-400 border border-red-700";
+        return "bg-white/[0.02] text-red-400 border border-border";
       default:
-        return "bg-slate-900/30 text-slate-400 border border-slate-700";
+        return "bg-neutral-900/30 text-neutral-400 border border-border";
     }
   };
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-600 bg-slate-700/20 p-4">
+    <div className="space-y-3 rounded-lg border border-border bg-white/[0.03] p-4">
       <div className="flex items-start justify-between">
         <div className="flex items-center space-x-2">
           {recommendation.icon}
-          <h3 className="font-semibold text-slate-100">{recommendation.title}</h3>
+          <h3 className="font-semibold text-neutral-100">{recommendation.title}</h3>
           <Badge variant={getPriorityColor(recommendation.priority) as any}>
             {recommendation.priority.toUpperCase()}
           </Badge>
-          <Badge variant="outline" className="border-slate-600 text-slate-300">
+          <Badge variant="outline" className="border-border text-neutral-300">
             {recommendation.category}
           </Badge>
           <span
@@ -341,19 +341,19 @@ function RecommendationCard({ recommendation }: { recommendation: Recommendation
         </div>
       </div>
 
-      <p className="text-sm text-slate-300">{recommendation.description}</p>
+      <p className="text-sm text-neutral-300">{recommendation.description}</p>
 
-      <div className="rounded border border-blue-700 bg-blue-900/20 p-3">
-        <p className="mb-2 text-sm font-medium text-blue-300">Expected Improvement:</p>
-        <p className="text-sm text-blue-200">{recommendation.expectedImprovement}</p>
+      <div className="rounded border border-border bg-white/[0.03] p-3">
+        <p className="mb-2 text-sm font-medium text-neutral-300">Expected Improvement:</p>
+        <p className="text-sm text-neutral-300">{recommendation.expectedImprovement}</p>
       </div>
 
       <div className="space-y-2">
-        <p className="text-sm font-medium text-slate-100">Implementation Steps:</p>
-        <ul className="space-y-1 text-sm text-slate-300">
+        <p className="text-sm font-medium text-neutral-100">Implementation Steps:</p>
+        <ul className="space-y-1 text-sm text-neutral-300">
           {recommendation.implementation.map((step, index) => (
             <li key={index} className="flex items-start space-x-2">
-              <span className="mt-1 text-blue-400">•</span>
+              <span className="mt-1 text-neutral-200">•</span>
               <span>{step}</span>
             </li>
           ))}

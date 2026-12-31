@@ -10,12 +10,14 @@ interface NetworkWaterfallChartProps {
 export function NetworkWaterfallChart({ data }: NetworkWaterfallChartProps) {
   if (!Array.isArray(data) || data.length === 0) {
     return (
-      <Card className="border-slate-700 bg-slate-800/50">
+      <Card className="border-border bg-card">
         <CardHeader>
-          <CardTitle className="text-sm text-slate-100 sm:text-base">Network Waterfall</CardTitle>
+          <CardTitle className="text-sm text-neutral-100 sm:text-base">Network Waterfall</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex h-[300px] items-center justify-center text-slate-400">No network requests available</div>
+          <div className="flex h-[300px] items-center justify-center text-neutral-400">
+            No network requests available
+          </div>
         </CardContent>
       </Card>
     );
@@ -27,12 +29,12 @@ export function NetworkWaterfallChart({ data }: NetworkWaterfallChartProps) {
   const totalTime = maxEnd || 1; // Prevent division by zero
 
   return (
-    <Card className="border-slate-700 bg-slate-800/50">
+    <Card className="border-border bg-card">
       <CardHeader className="pb-3">
-        <CardTitle className="text-sm text-slate-100 sm:text-base">
+        <CardTitle className="text-sm text-neutral-100 sm:text-base">
           Network Waterfall (All {data.length} Requests)
         </CardTitle>
-        <CardDescription className="text-xs text-slate-400 sm:text-sm">
+        <CardDescription className="text-xs text-neutral-400 sm:text-sm">
           Complete request timing and protocol distribution
         </CardDescription>
       </CardHeader>
@@ -50,29 +52,29 @@ export function NetworkWaterfallChart({ data }: NetworkWaterfallChartProps) {
             return (
               <div
                 key={req.id || index}
-                className="flex items-center space-x-2 rounded p-1 text-xs transition-colors hover:bg-slate-700/30"
+                className="flex items-center space-x-2 rounded p-1 text-xs transition-colors hover:bg-white/[0.03]"
               >
-                <div className="w-4 text-right text-slate-500">{index + 1}</div>
-                <div className="w-20 truncate text-slate-300">{req.name || "Unknown"}</div>
-                <div className="relative h-4 min-w-[200px] flex-1 rounded-full bg-slate-700">
+                <div className="w-4 text-right text-neutral-500">{index + 1}</div>
+                <div className="w-20 truncate text-neutral-300">{req.name || "Unknown"}</div>
+                <div className="relative h-4 min-w-[200px] flex-1 rounded-[3px] bg-neutral-900">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-blue-500 to-purple-500"
+                    className="h-full rounded-[3px] bg-signal"
                     style={{
                       width: `${Math.max(1, widthPercent)}%`,
                       marginLeft: `${startPercent}%`,
                     }}
                   />
                 </div>
-                <Badge variant="outline" className="min-w-[60px] border-slate-600 text-center text-xs text-slate-300">
+                <Badge variant="outline" className="min-w-[60px] border-border text-center text-xs text-neutral-300">
                   {req.protocol || "unknown"}
                 </Badge>
-                <div className="w-16 text-right text-slate-400">{duration}ms</div>
-                <div className="w-16 text-right text-slate-500">{size.toFixed(1)}KB</div>
+                <div className="num w-16 text-right text-neutral-400">{duration}ms</div>
+                <div className="num w-16 text-right text-neutral-500">{size.toFixed(1)}KB</div>
               </div>
             );
           })}
         </div>
-        <div className="mt-4 text-center text-xs text-slate-500">
+        <div className="mt-4 text-center text-xs text-neutral-500">
           Showing all {data.length} network requests • Scroll to view more
         </div>
       </CardContent>

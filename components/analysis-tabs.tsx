@@ -1,7 +1,6 @@
 "use client";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import AdvancedPerformanceCharts from "@/components/advanced-performance-charts";
 import ComplexIssuesAnalysis from "@/components/complex-issues-analysis";
 import AdvancedRecommendations from "@/components/advanced-recommendations";
@@ -20,36 +19,50 @@ export function AnalysisTabs({ data, activeTab, onTabChange }: AnalysisTabsProps
   const criticalIssuesCount = getCriticalIssuesCount(data);
 
   return (
-    <Tabs value={activeTab} onValueChange={onTabChange} className="space-y-4">
+    <Tabs value={activeTab} onValueChange={onTabChange} className="space-y-6">
       <div className="mobile-scroll">
-        <TabsList className="grid w-full min-w-max grid-cols-3 border-slate-700 bg-slate-800/50 lg:min-w-0 lg:grid-cols-6">
-          <TabsTrigger value="overview" className="relative text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+        <TabsList className="h-auto w-full min-w-max justify-start gap-1 rounded-none border-b bg-transparent p-0 lg:min-w-0">
+          <TabsTrigger
+            value="overview"
+            className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          >
             Overview
           </TabsTrigger>
-          <TabsTrigger value="resources" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsTrigger
+            value="resources"
+            className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          >
             Resources
-            <Badge variant="secondary" className="ml-1 bg-slate-600 text-xs">
+            <span className="num ml-2 text-xs text-muted-foreground">
               {data.wasmModules.length + data.glbFiles.length}
-            </Badge>
+            </span>
           </TabsTrigger>
-          <TabsTrigger value="protocols" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsTrigger
+            value="protocols"
+            className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          >
             Protocols
-            <Badge variant="secondary" className="ml-1 bg-slate-600 text-xs">
-              {data.protocols.length}
-            </Badge>
+            <span className="num ml-2 text-xs text-muted-foreground">{data.protocols.length}</span>
           </TabsTrigger>
-          <TabsTrigger value="charts" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsTrigger
+            value="charts"
+            className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          >
             Charts
           </TabsTrigger>
-          <TabsTrigger value="issues" className="relative text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsTrigger
+            value="issues"
+            className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          >
             Issues
             {criticalIssuesCount > 0 && (
-              <Badge variant="destructive" className="ml-1 text-xs">
-                {criticalIssuesCount}
-              </Badge>
+              <span className="num ml-2 text-xs text-destructive">{criticalIssuesCount}</span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="recommendations" className="text-xs data-[state=active]:bg-slate-700 sm:text-sm">
+          <TabsTrigger
+            value="recommendations"
+            className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          >
             Optimize
           </TabsTrigger>
         </TabsList>
