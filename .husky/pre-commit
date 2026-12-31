@@ -1,2 +1,10 @@
-yarn format:write
-yarn build
+# Fast check: Prettier on the staged .ts/.tsx files only.
+# The full build, lint and type-check run in CI (.github/workflows/ci.yml).
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.ts' '*.tsx')
+[ -z "$files" ] && exit 0
+
+echo "$files" | tr '\n' '\0' | xargs -0 yarn -s prettier --check --cache --ignore-path .prettierignore || {
+  echo
+  echo "Formatting issues found. Run 'yarn format:write', stage the result and commit again."
+  exit 1
+}

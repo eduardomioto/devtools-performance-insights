@@ -65,7 +65,7 @@ yarn lint           # ESLint
 yarn type-check     # TypeScript
 ```
 
-The Husky pre-commit hook runs `yarn format:write` and `yarn build`.
+The Husky pre-commit hook only checks Prettier on the `.ts`/`.tsx` files you staged, so commits stay fast. The full build, lint and type-check run in CI.
 
 > **Known debt:** `yarn lint` and `yarn type-check` currently report errors in existing code (mostly `any` and unused variables). CI runs them but does not block on them yet. Do not add new ones, and fixing old ones is a welcome contribution. Once both are clean they will become required.
 

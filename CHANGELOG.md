@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Upgraded to Next.js 16 and React 19.2. Turbopack is now the default bundler.
 - ESLint moved to a flat config (`eslint.config.mjs`); `yarn lint` runs `eslint .`.
 - Yarn is the only package manager; `package-lock.json` was removed.
+- The pre-commit hook only checks Prettier on staged `.ts`/`.tsx` files instead of running a full build; CI runs the build.
 
 ### Removed
 
