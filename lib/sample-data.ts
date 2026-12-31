@@ -1,458 +1,450 @@
-import type {
-  ComplexPerformanceData,
-  NetworkRequest,
-  WasmModule,
-  GLBFile,
-  DomainInfo,
-  ProtocolInfo,
-} from "@/types/profiling-type";
-import { generateDomainInfoFromRealRequests, generateProtocolInfoFromRealRequests } from "@/lib/data-processing";
+import type { ComplexPerformanceData } from "@/types/profiling-type";
+import { analyzeProfile, type RawProfile } from "@/lib/data-processing";
+import type { TraceEvent } from "@/lib/timeline";
 
-// Sample trace events that match Chrome DevTools format - Extended to 45+ seconds
-function generateSampleTraceEvents() {
-  const events = [
-    { name: "navigationStart", ts: 0, dur: 0, cat: "navigation" },
-    { name: "domContentLoadedEventEnd", ts: 3200000, dur: 0, cat: "loading" },
-    { name: "loadEventEnd", ts: 12500000, dur: 0, cat: "loading" },
-    { name: "firstContentfulPaint", ts: 2100000, dur: 0, cat: "loading" },
-    { name: "largestContentfulPaint", ts: 5800000, dur: 0, cat: "loading" },
-  ];
+/*
+  The sample is a synthetic Chrome trace of a 3D product configurator, built to look like a real
+  recording: a page load, two interactions, WASM decoders and heavy glTF models. It goes through the
+  same analyzeProfile() pipeline as an uploaded file, so every view agrees and the parser is exercised.
+  It is deterministic (seeded), so the dashboard and the tests see the same numbers every time.
+*/
 
-  // Add multiple large WASM compilation events throughout the timeline
-  const wasmModules = [
-    { name: "physics-engine.wasm", size: 8500000, startTime: 1500000 },
-    { name: "graphics-renderer.wasm", size: 12400000, startTime: 4200000 },
-    { name: "audio-processor.wasm", size: 6800000, startTime: 7800000 },
-    { name: "ai-inference.wasm", size: 15600000, startTime: 11200000 },
-    { name: "compression-lib.wasm", size: 4200000, startTime: 15800000 },
-    { name: "crypto-engine.wasm", size: 7200000, startTime: 19400000 },
-    { name: "image-processing.wasm", size: 9800000, startTime: 23600000 },
-    { name: "video-decoder.wasm", size: 18200000, startTime: 28400000 },
-    { name: "ml-models.wasm", size: 22800000, startTime: 33200000 },
-    { name: "simulation-core.wasm", size: 11400000, startTime: 38800000 },
-  ];
+const T0 = 1_000_000_000; // navigationStart, in µs like a real trace
+const PID = 1;
+const TID = 1;
+const MS = 1000;
 
-  wasmModules.forEach((module, index) => {
-    const compileTime = Math.floor(module.size / 15000); // Realistic compile time based on size
-    const instantiateTime = Math.floor(compileTime * 0.3);
-
-    events.push({
-      name: "v8.wasm.compiledModule",
-      ts: module.startTime,
-      dur: compileTime * 1000,
-      cat: "wasm",
-      args: {
-        data: {
-          url: `https://cdn.example.com/${module.name}`,
-          size: module.size,
-        },
-      },
-    });
-
-    events.push({
-      name: "v8.wasm.instantiateModule",
-      ts: module.startTime + compileTime * 1000,
-      dur: instantiateTime * 1000,
-      cat: "wasm",
-      args: {
-        data: {
-          url: `https://cdn.example.com/${module.name}`,
-          memoryUsage: module.size * 2, // Memory usage typically 2x file size
-        },
-      },
-    });
-  });
-
-  // Add GLB loading events throughout the timeline
-  const glbFiles = generateSampleGLBFiles();
-  glbFiles.forEach((glb, index) => {
-    const startTime = 2000000 + index * 1800000; // Spread GLB loads across timeline
-    events.push({
-      name: "ResourceSendRequest",
-      ts: startTime,
-      dur: glb.loadTime * 1000,
-      cat: "devtools.timeline",
-      args: {
-        data: {
-          url: `https://models.example.com/${glb.name}`,
-          requestMethod: "GET",
-          encodedDataLength: glb.size,
-          mimeType: "model/gltf-binary",
-        },
-      },
-    });
-  });
-
-  // Add CPU intensive tasks throughout the timeline
-  for (let i = 0; i < 25; i++) {
-    const startTime = i * 1800000 + Math.random() * 1000000;
-    events.push({
-      name: "EvaluateScript",
-      ts: startTime,
-      dur: Math.floor(Math.random() * 500000) + 100000,
-      cat: "devtools.timeline",
-    });
-  }
-
-  // Add memory pressure events
-  for (let i = 0; i < 15; i++) {
-    const startTime = i * 3000000 + Math.random() * 1000000;
-    events.push({
-      name: "MinorGC",
-      ts: startTime,
-      dur: Math.floor(Math.random() * 50000) + 10000,
-      cat: "v8",
-    });
-  }
-
-  // Add WebGL context creation and operations
-  for (let i = 0; i < 8; i++) {
-    const startTime = 5000000 + i * 5000000;
-    events.push({
-      name: "WebGLRenderingContext.drawArrays",
-      ts: startTime,
-      dur: Math.floor(Math.random() * 20000) + 5000,
-      cat: "gpu",
-    });
-  }
-
-  return events.sort((a, b) => a.ts - b.ts);
-}
-
-// Generate realistic network requests with proper sizes - Increased to 500+ requests
-function generateSampleNetworkRequests(): NetworkRequest[] {
-  const domains = [
-    "app.example.com",
-    "cdn.example.com",
-    "api.example.com",
-    "assets.example.com",
-    "models.example.com",
-    "textures.example.com",
-    "audio.example.com",
-    "fonts.example.com",
-    "analytics.example.com",
-    "static.example.com",
-  ];
-  const protocols = ["http/1.1", "http/2", "http/3"];
-  const types = ["document", "script", "stylesheet", "image", "font", "xhr", "fetch", "wasm", "other", "media"];
-
-  return Array.from({ length: 547 }, (_, i) => {
-    const domain = domains[i % domains.length];
-    const type = types[Math.floor(Math.random() * types.length)];
-
-    // Generate realistic file sizes based on type
-    let size = 1000;
-    switch (type) {
-      case "wasm":
-        size = Math.floor(Math.random() * 20000000) + 2000000; // 2MB-22MB
-        break;
-      case "script":
-        size = Math.floor(Math.random() * 2000000) + 50000; // 50KB-2MB
-        break;
-      case "stylesheet":
-        size = Math.floor(Math.random() * 500000) + 10000; // 10KB-500KB
-        break;
-      case "image":
-        size = Math.floor(Math.random() * 5000000) + 100000; // 100KB-5MB
-        break;
-      case "media":
-        size = Math.floor(Math.random() * 50000000) + 5000000; // 5MB-55MB
-        break;
-      case "document":
-        size = Math.floor(Math.random() * 200000) + 10000; // 10KB-200KB
-        break;
-      case "font":
-        size = Math.floor(Math.random() * 500000) + 50000; // 50KB-500KB
-        break;
-      default:
-        size = Math.floor(Math.random() * 1000000) + 5000; // 5KB-1MB
-    }
-
-    const duration =
-      type === "wasm" || type === "media"
-        ? Math.floor(Math.random() * 8000) + 1000
-        : // 1-9 seconds for large files
-          Math.floor(Math.random() * 2000) + 50; // 50ms-2s for others
-
-    return {
-      url: `https://${domain}/resource-${i}.${getFileExtension(type)}`,
-      method: "GET",
-      status: Math.random() > 0.97 ? (Math.random() > 0.5 ? 404 : 500) : 200,
-      protocol: protocols[Math.floor(Math.random() * protocols.length)],
-      domain,
-      size,
-      duration,
-      type,
-      priority: type === "wasm" || type === "document" ? "high" : Math.random() > 0.6 ? "medium" : "low",
-      // Most requests start early in the page's life, with a long tail of lazy loads.
-      startTime: i === 0 ? 0 : Math.round(Math.pow(Math.random(), 1.8) * 42000),
-    };
-  });
-}
-
-function getFileExtension(type: string): string {
-  switch (type) {
-    case "wasm":
-      return "wasm";
-    case "script":
-      return "js";
-    case "stylesheet":
-      return "css";
-    case "image":
-      return Math.random() > 0.5 ? "jpg" : "png";
-    case "font":
-      return Math.random() > 0.5 ? "woff2" : "ttf";
-    case "media":
-      return Math.random() > 0.5 ? "mp4" : "webm";
-    case "document":
-      return "html";
-    default:
-      return "bin";
-  }
-}
-
-// Generate large WASM modules with realistic sizes
-function generateSampleWasmModules(): WasmModule[] {
-  return [
-    {
-      name: "physics-engine.wasm",
-      size: 8500000, // 8.5MB
-      loadTime: 1200,
-      compileTime: 580,
-      instantiateTime: 180,
-      memoryUsage: 33554432, // 32MB
-    },
-    {
-      name: "graphics-renderer.wasm",
-      size: 12400000, // 12.4MB
-      loadTime: 1800,
-      compileTime: 820,
-      instantiateTime: 250,
-      memoryUsage: 50331648, // 48MB
-    },
-    {
-      name: "audio-processor.wasm",
-      size: 6800000, // 6.8MB
-      loadTime: 950,
-      compileTime: 450,
-      instantiateTime: 140,
-      memoryUsage: 25165824, // 24MB
-    },
-    {
-      name: "ai-inference.wasm",
-      size: 15600000, // 15.6MB
-      loadTime: 2400,
-      compileTime: 1040,
-      instantiateTime: 320,
-      memoryUsage: 67108864, // 64MB
-    },
-    {
-      name: "compression-lib.wasm",
-      size: 4200000, // 4.2MB
-      loadTime: 680,
-      compileTime: 280,
-      instantiateTime: 85,
-      memoryUsage: 16777216, // 16MB
-    },
-    {
-      name: "crypto-engine.wasm",
-      size: 7200000, // 7.2MB
-      loadTime: 1100,
-      compileTime: 480,
-      instantiateTime: 150,
-      memoryUsage: 29360128, // 28MB
-    },
-    {
-      name: "image-processing.wasm",
-      size: 9800000, // 9.8MB
-      loadTime: 1500,
-      compileTime: 650,
-      instantiateTime: 200,
-      memoryUsage: 41943040, // 40MB
-    },
-    {
-      name: "video-decoder.wasm",
-      size: 18200000, // 18.2MB
-      loadTime: 2800,
-      compileTime: 1200,
-      instantiateTime: 380,
-      memoryUsage: 83886080, // 80MB
-    },
-    {
-      name: "ml-models.wasm",
-      size: 22800000, // 22.8MB
-      loadTime: 3500,
-      compileTime: 1520,
-      instantiateTime: 480,
-      memoryUsage: 104857600, // 100MB
-    },
-    {
-      name: "simulation-core.wasm",
-      size: 11400000, // 11.4MB
-      loadTime: 1750,
-      compileTime: 760,
-      instantiateTime: 240,
-      memoryUsage: 54525952, // 52MB
-    },
-  ];
-}
-
-// Generate dozens of GLB files with varying complexities
-function generateSampleGLBFiles(): GLBFile[] {
-  const glbFiles: GLBFile[] = [];
-
-  // Large environment GLBs
-  const environments = [
-    "main-scene",
-    "forest-environment",
-    "city-landscape",
-    "desert-terrain",
-    "ocean-world",
-    "space-station",
-    "underground-cave",
-    "mountain-range",
-  ];
-
-  environments.forEach((name, index) => {
-    glbFiles.push({
-      name: `${name}.glb`,
-      size: Math.floor(Math.random() * 35000000) + 15000000, // 15-50MB
-      loadTime: Math.floor(Math.random() * 4000) + 2000, // 2-6 seconds
-      vertices: Math.floor(Math.random() * 300000) + 100000, // 100k-400k vertices
-      textures: Math.floor(Math.random() * 40) + 20, // 20-60 textures
-      materials: Math.floor(Math.random() * 35) + 15, // 15-50 materials
-    });
-  });
-
-  // Character models
-  const characters = [
-    "hero-character",
-    "enemy-soldier",
-    "npc-civilian",
-    "boss-monster",
-    "companion-robot",
-    "alien-creature",
-    "medieval-knight",
-    "space-marine",
-    "fantasy-wizard",
-    "cyberpunk-hacker",
-    "zombie-variant",
-    "dragon-beast",
-  ];
-
-  characters.forEach((name, index) => {
-    glbFiles.push({
-      name: `${name}.glb`,
-      size: Math.floor(Math.random() * 15000000) + 5000000, // 5-20MB
-      loadTime: Math.floor(Math.random() * 2500) + 1000, // 1-3.5 seconds
-      vertices: Math.floor(Math.random() * 150000) + 50000, // 50k-200k vertices
-      textures: Math.floor(Math.random() * 25) + 10, // 10-35 textures
-      materials: Math.floor(Math.random() * 20) + 8, // 8-28 materials
-    });
-  });
-
-  // Vehicles and props
-  const vehicles = [
-    "sports-car",
-    "military-tank",
-    "spaceship",
-    "helicopter",
-    "motorcycle",
-    "truck",
-    "submarine",
-    "fighter-jet",
-    "mech-suit",
-    "hover-bike",
-  ];
-
-  vehicles.forEach((name, index) => {
-    glbFiles.push({
-      name: `${name}.glb`,
-      size: Math.floor(Math.random() * 12000000) + 3000000, // 3-15MB
-      loadTime: Math.floor(Math.random() * 2000) + 800, // 0.8-2.8 seconds
-      vertices: Math.floor(Math.random() * 100000) + 30000, // 30k-130k vertices
-      textures: Math.floor(Math.random() * 20) + 8, // 8-28 textures
-      materials: Math.floor(Math.random() * 15) + 6, // 6-21 materials
-    });
-  });
-
-  // Weapons and items
-  const items = [
-    "assault-rifle",
-    "energy-sword",
-    "magic-staff",
-    "shield",
-    "bow",
-    "pistol",
-    "grenade",
-    "health-potion",
-    "key-card",
-    "treasure-chest",
-    "crystal",
-    "artifact",
-    "tool-kit",
-    "ammo-box",
-    "armor-piece",
-  ];
-
-  items.forEach((name, index) => {
-    glbFiles.push({
-      name: `${name}.glb`,
-      size: Math.floor(Math.random() * 5000000) + 500000, // 0.5-5.5MB
-      loadTime: Math.floor(Math.random() * 1000) + 200, // 0.2-1.2 seconds
-      vertices: Math.floor(Math.random() * 25000) + 5000, // 5k-30k vertices
-      textures: Math.floor(Math.random() * 10) + 3, // 3-13 textures
-      materials: Math.floor(Math.random() * 8) + 2, // 2-10 materials
-    });
-  });
-
-  // UI and interface elements
-  const uiElements = [
-    "hud-elements",
-    "menu-background",
-    "button-set",
-    "icon-collection",
-    "loading-spinner",
-    "progress-bar",
-    "notification-panel",
-  ];
-
-  uiElements.forEach((name, index) => {
-    glbFiles.push({
-      name: `${name}.glb`,
-      size: Math.floor(Math.random() * 2000000) + 200000, // 0.2-2.2MB
-      loadTime: Math.floor(Math.random() * 500) + 100, // 0.1-0.6 seconds
-      vertices: Math.floor(Math.random() * 10000) + 1000, // 1k-11k vertices
-      textures: Math.floor(Math.random() * 8) + 2, // 2-10 textures
-      materials: Math.floor(Math.random() * 6) + 1, // 1-7 materials
-    });
-  });
-
-  return glbFiles;
-}
-
-export function generateComplexSampleData(): ComplexPerformanceData {
-  const networkRequests = generateSampleNetworkRequests();
-  return {
-    traceEvents: generateSampleTraceEvents(),
-    metadata: {
-      "cpu-family": 6,
-      "cpu-model": 142,
-      "physical-memory": 34359738368,
-      "os-name": "Windows",
-      "os-version": "11.0.0",
-      "chrome-version": "120.0.6099.109",
-      "timeline-duration": 45000000, // 45 seconds in microseconds
-    },
-    categories: ["loading", "navigation", "scripting", "rendering", "painting", "wasm", "webgl", "gpu", "v8"],
-    networkRequests,
-    wasmModules: generateSampleWasmModules(),
-    glbFiles: generateSampleGLBFiles(),
-    // Derived from the same requests, so every view of the sample agrees.
-    domains: generateDomainInfoFromRealRequests(networkRequests),
-    protocols: generateProtocolInfoFromRealRequests(networkRequests),
+function mulberry32(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-// Export types for use in other files
-export type { ComplexPerformanceData, NetworkRequest, WasmModule, GLBFile, DomainInfo, ProtocolInfo };
+interface RequestSpec {
+  url: string;
+  start: number; // ms
+  duration: number; // ms
+  size: number; // bytes
+  resourceType: string;
+  mimeType: string;
+  protocol: string;
+  priority: string;
+  status?: number;
+  renderBlocking?: string;
+}
+
+const PROTOCOL: Record<string, string> = {
+  "shop.example.com": "h2",
+  "cdn.example.com": "h3",
+  "assets.example.com": "h2",
+  "img.example-cdn.com": "h2",
+  "fonts.gstatic.com": "h3",
+  "api.example.com": "h2",
+  "analytics.example.net": "http/1.1",
+  "ads.example-partner.com": "http/1.1",
+};
+
+function requestSpecs(rand: () => number): RequestSpec[] {
+  const specs: RequestSpec[] = [];
+  const add = (
+    host: string,
+    path: string,
+    start: number,
+    duration: number,
+    size: number,
+    resourceType: string,
+    mimeType: string,
+    extra: Partial<RequestSpec> = {}
+  ) =>
+    specs.push({
+      url: `https://${host}${path}`,
+      start: Math.round(start),
+      duration: Math.round(duration),
+      size: Math.round(size),
+      resourceType,
+      mimeType,
+      protocol: PROTOCOL[host],
+      priority: extra.priority ?? "Low",
+      ...extra,
+    });
+
+  add("shop.example.com", "/configurator", 0, 780, 48_000, "Document", "text/html", {
+    priority: "VeryHigh",
+    renderBlocking: "non_blocking",
+  });
+
+  // Head: render-blocking CSS and scripts
+  add("cdn.example.com", "/css/app.4f2a.css", 660, 240, 86_000, "Stylesheet", "text/css", {
+    priority: "VeryHigh",
+    renderBlocking: "blocking",
+  });
+  add("cdn.example.com", "/css/theme.9b1c.css", 665, 190, 34_000, "Stylesheet", "text/css", {
+    priority: "VeryHigh",
+    renderBlocking: "blocking",
+  });
+  add("cdn.example.com", "/js/vendor.c81e.js", 670, 420, 412_000, "Script", "text/javascript", {
+    priority: "High",
+    renderBlocking: "blocking",
+  });
+  add("cdn.example.com", "/js/app.7d3f.js", 672, 380, 268_000, "Script", "text/javascript", {
+    priority: "High",
+    renderBlocking: "blocking",
+  });
+  add("cdn.example.com", "/css/print.css", 680, 120, 6_000, "Stylesheet", "text/css", {
+    renderBlocking: "non_blocking",
+  });
+  add("cdn.example.com", "/css/icons.css", 690, 140, 22_000, "Stylesheet", "text/css", {
+    renderBlocking: "non_blocking",
+  });
+
+  // Deferred scripts
+  for (let i = 0; i < 14; i++) {
+    add(
+      "cdn.example.com",
+      `/js/chunk-${(i * 2654435761) % 9973}.js`,
+      1100 + i * 60,
+      90 + rand() * 260,
+      18_000 + rand() * 120_000,
+      "Script",
+      "text/javascript"
+    );
+  }
+  add("cdn.example.com", "/js/configurator.2e9a.js", 1450, 520, 640_000, "Script", "text/javascript", {
+    priority: "High",
+  });
+
+  // Fonts
+  for (const [i, f] of ["inter-400", "inter-600", "inter-700", "mono-400"].entries()) {
+    add(
+      "fonts.gstatic.com",
+      `/s/${f}.woff2`,
+      900 + i * 15,
+      260 + rand() * 180,
+      24_000 + rand() * 12_000,
+      "Font",
+      "font/woff2",
+      { priority: "High" }
+    );
+  }
+
+  // LCP image: injected by JavaScript, so it is discovered late
+  add("img.example-cdn.com", "/hero/configurator-hero.avif", 2200, 1650, 482_000, "Image", "image/avif", {
+    priority: "High",
+  });
+
+  // Product imagery and thumbnails
+  for (let i = 0; i < 58; i++) {
+    const start = 2000 + rand() * 9000;
+    add(
+      "img.example-cdn.com",
+      `/products/thumb-${100 + i}.webp`,
+      start,
+      60 + rand() * 420,
+      8_000 + rand() * 70_000,
+      "Image",
+      "image/webp"
+    );
+  }
+  add("img.example-cdn.com", "/products/gallery-large.jpg", 4600, 1300, 1_900_000, "Image", "image/jpeg");
+
+  // API calls
+  for (let i = 0; i < 18; i++) {
+    add(
+      "api.example.com",
+      `/v2/${["price", "stock", "variants", "reviews"][i % 4]}?sku=${4400 + i}`,
+      1900 + i * 420 + rand() * 200,
+      80 + rand() * 300,
+      1_200 + rand() * 9_000,
+      "Fetch",
+      "application/json"
+    );
+  }
+  add("api.example.com", "/v2/configurator/state", 2050, 1480, 64_000, "Fetch", "application/json", {
+    priority: "High",
+  });
+  add("api.example.com", "/v2/recommendations", 9800, 1250, 22_000, "Fetch", "application/json");
+
+  // Third parties on HTTP/1.1
+  for (let i = 0; i < 8; i++) {
+    add(
+      "analytics.example.net",
+      `/collect?e=${i}`,
+      2400 + i * 900,
+      120 + rand() * 340,
+      400 + rand() * 900,
+      "Ping",
+      "text/plain"
+    );
+  }
+  add("analytics.example.net", "/pixel-legacy.gif", 2600, 310, 0, "Image", "image/gif", { status: 404 });
+  add("ads.example-partner.com", "/tag.js", 2300, 680, 96_000, "Script", "text/javascript");
+  add("ads.example-partner.com", "/slot?size=300x250", 3000, 540, 41_000, "Fetch", "text/html");
+
+  // WebAssembly decoders and physics
+  add("assets.example.com", "/wasm/physics.wasm", 2600, 1350, 4_300_000, "Fetch", "application/wasm", {
+    priority: "High",
+  });
+  add("assets.example.com", "/wasm/draco_decoder.wasm", 2650, 520, 1_250_000, "Fetch", "application/wasm", {
+    priority: "High",
+  });
+  add("assets.example.com", "/wasm/basis_transcoder.wasm", 2700, 360, 520_000, "Fetch", "application/wasm");
+
+  // 3D models
+  add("assets.example.com", "/models/car-body.glb", 3100, 6800, 29_400_000, "Fetch", "model/gltf-binary", {
+    priority: "High",
+  });
+  add("assets.example.com", "/models/interior.glb", 3200, 2150, 6_400_000, "Fetch", "model/gltf-binary");
+  add("assets.example.com", "/models/wheels.glb", 3250, 1180, 2_700_000, "Fetch", "model/gltf-binary");
+  add("assets.example.com", "/models/badge.glb", 3300, 240, 410_000, "Fetch", "model/gltf-binary");
+
+  return specs;
+}
+
+function networkEvents(specs: RequestSpec[]): TraceEvent[] {
+  const events: TraceEvent[] = [];
+  specs.forEach((r, i) => {
+    const requestId = `1000.${i + 1}`;
+    const send = T0 + r.start * MS;
+    const end = send + r.duration * MS;
+    const firstByte = send + (i === 0 ? 620 : Math.min(r.duration * 0.45, 180 + (i % 7) * 40)) * MS;
+    const base = { cat: "devtools.timeline", ph: "I", pid: PID, tid: TID };
+    events.push(
+      {
+        ...base,
+        name: "ResourceSendRequest",
+        ts: send,
+        args: {
+          data: {
+            requestId,
+            url: r.url,
+            requestMethod: "GET",
+            priority: r.priority,
+            resourceType: r.resourceType,
+            renderBlocking: r.renderBlocking,
+          },
+        },
+      },
+      {
+        ...base,
+        name: "ResourceReceiveResponse",
+        ts: firstByte,
+        args: {
+          data: {
+            requestId,
+            statusCode: r.status ?? 200,
+            protocol: r.protocol,
+            mimeType: r.mimeType,
+            encodedDataLength: 0,
+          },
+        },
+      },
+      {
+        ...base,
+        name: "ResourceFinish",
+        ts: end,
+        args: { data: { requestId, encodedDataLength: r.size, decodedBodyLength: Math.round(r.size * 1.4) } },
+      }
+    );
+  });
+  return events;
+}
+
+function task(start: number, duration: number, children: TraceEvent[] = []): TraceEvent[] {
+  return [
+    {
+      name: "RunTask",
+      cat: "disabled-by-default-devtools.timeline",
+      ph: "X",
+      pid: PID,
+      tid: TID,
+      ts: T0 + start * MS,
+      dur: duration * MS,
+      args: {},
+    },
+    ...children,
+  ];
+}
+
+function child(
+  name: string,
+  start: number,
+  duration: number,
+  data: Record<string, unknown> = {},
+  cat = "devtools.timeline"
+): TraceEvent {
+  return { name, cat, ph: "X", pid: PID, tid: TID, ts: T0 + start * MS, dur: duration * MS, args: { data } };
+}
+
+function mainThreadEvents(rand: () => number): TraceEvent[] {
+  const ev: TraceEvent[] = [];
+  const cdn = "https://cdn.example.com";
+  const assets = "https://assets.example.com";
+
+  // Long tasks (the ones that set TBT and delay input)
+  ev.push(...task(800, 72, [child("ParseHTML", 801, 70)]));
+  ev.push(...task(1060, 310, [child("EvaluateScript", 1062, 300, { url: `${cdn}/js/app.7d3f.js` })]));
+  ev.push(...task(1700, 120, [child("EvaluateScript", 1701, 116, { url: `${cdn}/js/vendor.c81e.js` })]));
+  ev.push(...task(3980, 150, [child("FunctionCall", 3982, 146, { url: `${cdn}/js/configurator.2e9a.js` })]));
+  ev.push(
+    ...task(4300, 230, [
+      {
+        name: "v8.wasm.compiledModule",
+        cat: "v8.wasm",
+        ph: "X",
+        pid: PID,
+        tid: TID,
+        ts: T0 + 4302 * MS,
+        dur: 210 * MS,
+        args: { url: `${assets}/wasm/physics.wasm` },
+      },
+    ])
+  );
+  ev.push(
+    ...task(4600, 150, [
+      {
+        name: "v8.wasm.compiledModule",
+        cat: "v8.wasm",
+        ph: "X",
+        pid: PID,
+        tid: TID,
+        ts: T0 + 4602 * MS,
+        dur: 140 * MS,
+        args: { url: `${assets}/wasm/draco_decoder.wasm` },
+      },
+    ])
+  );
+  ev.push(
+    ...task(4800, 70, [
+      {
+        name: "v8.wasm.compiledModule",
+        cat: "v8.wasm",
+        ph: "X",
+        pid: PID,
+        tid: TID,
+        ts: T0 + 4801 * MS,
+        dur: 60 * MS,
+        args: { url: `${assets}/wasm/basis_transcoder.wasm` },
+      },
+    ])
+  );
+  for (const [i, url] of ["physics.wasm", "draco_decoder.wasm", "basis_transcoder.wasm"].entries()) {
+    ev.push({
+      name: "v8.wasm.instantiateModule",
+      cat: "v8.wasm",
+      ph: "X",
+      pid: PID,
+      tid: TID,
+      ts: T0 + (4900 + i * 30) * MS,
+      dur: (18 + i * 4) * MS,
+      args: { url: `${assets}/wasm/${url}` },
+    });
+  }
+  // Click handler (INP) and a key press
+  ev.push(
+    ...task(9520, 130, [
+      child("EventDispatch", 9521, 126, { type: "click" }),
+      child("FunctionCall", 9522, 120, { url: `${cdn}/js/configurator.2e9a.js` }),
+    ])
+  );
+  ev.push(...task(11800, 70, [child("EventDispatch", 11801, 66, { type: "keydown" })]));
+
+  // Background work: short tasks with scripting, layout, paint and GC
+  for (let t = 500; t < 14000; t += 40 + rand() * 60) {
+    const busy = (t > 1000 && t < 2400) || (t > 3800 && t < 5200) ? 2 : 1;
+    const d = (3 + rand() * 14) * busy;
+    const kind = rand();
+    const name = kind < 0.45 ? "FunctionCall" : kind < 0.7 ? "Layout" : kind < 0.9 ? "Paint" : "MinorGC";
+    ev.push(...task(t, d + 1, [child(name, t + 0.5, d, {}, name === "MinorGC" ? "v8" : "devtools.timeline")]));
+  }
+  // WebGL frames once the scene is up
+  for (let t = 5000; t < 14000; t += 100) {
+    ev.push(child("WebGLRenderingContext.drawElements", t, 4 + rand() * 6, {}, "gpu"));
+  }
+  return ev;
+}
+
+function pageEvents(): TraceEvent[] {
+  const mark = (name: string, ms: number, data: Record<string, unknown> = {}): TraceEvent => ({
+    name,
+    cat: "blink.user_timing,loading",
+    ph: "R",
+    pid: PID,
+    tid: TID,
+    ts: T0 + ms * MS,
+    args: { data },
+  });
+  const shift = (ms: number, score: number, hadRecentInput = false): TraceEvent => ({
+    name: "LayoutShift",
+    cat: "loading",
+    ph: "I",
+    pid: PID,
+    tid: TID,
+    ts: T0 + ms * MS,
+    args: { data: { score, weighted_score_delta: score, had_recent_input: hadRecentInput, is_main_frame: true } },
+  });
+  const interaction = (id: number, ms: number, duration: number, type: string, interactionId: number): TraceEvent[] => [
+    {
+      name: "EventTiming",
+      cat: "devtools.timeline",
+      ph: "b",
+      pid: PID,
+      tid: TID,
+      id: `0x${id.toString(16)}`,
+      ts: T0 + ms * MS,
+      args: { data: { type, interactionId, duration } },
+    },
+    {
+      name: "EventTiming",
+      cat: "devtools.timeline",
+      ph: "e",
+      pid: PID,
+      tid: TID,
+      id: `0x${id.toString(16)}`,
+      ts: T0 + (ms + duration) * MS,
+      args: {},
+    },
+  ];
+
+  return [
+    { name: "thread_name", ph: "M", pid: PID, tid: TID, args: { name: "CrRendererMain" } },
+    { name: "thread_name", ph: "M", pid: 0, tid: 1, args: { name: "CrBrowserMain" } },
+    mark("navigationStart", 0, {
+      documentLoaderURL: "https://shop.example.com/configurator",
+      isOutermostMainFrame: true,
+    }),
+    mark("firstContentfulPaint", 1580),
+    mark("largestContentfulPaint::Candidate", 1600, { type: "text", size: 31_000 }),
+    mark("MarkDOMContent", 1980),
+    mark("largestContentfulPaint::Candidate", 4420, {
+      type: "image",
+      size: 486_000,
+      url: "https://img.example-cdn.com/hero/configurator-hero.avif",
+    }),
+    mark("MarkLoad", 5150),
+    shift(1900, 0.031),
+    shift(2450, 0.052),
+    shift(2980, 0.061),
+    shift(9600, 0.21, true),
+    ...interaction(1, 9505, 64, "pointerdown", 7001),
+    ...interaction(2, 9510, 288, "click", 7001),
+    ...interaction(3, 11795, 112, "keydown", 7002),
+  ];
+}
+
+export function generateSampleProfile(): RawProfile {
+  const rand = mulberry32(20261231);
+  const events = [...pageEvents(), ...networkEvents(requestSpecs(rand)), ...mainThreadEvents(rand)];
+  events.sort((a, b) => (a.ts ?? 0) - (b.ts ?? 0));
+  return {
+    traceEvents: events,
+    metadata: { source: "PerfAnalyzer sample", startTime: "2026-12-31T12:00:00.000Z" },
+  };
+}
+
+export function generateComplexSampleData(): ComplexPerformanceData {
+  return analyzeProfile(generateSampleProfile(), { kind: "sample", fileName: "sample-configurator.json" });
+}

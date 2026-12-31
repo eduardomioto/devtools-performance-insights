@@ -1,24 +1,22 @@
 import Link from "next/link";
-import { getCriticalIssuesCount, getPerformanceScore, getScoreBreakdown } from "@/lib/performance-utils";
+import { RatingBadge } from "@/components/status-badge";
+import type { Diagnosis } from "@/lib/diagnostics";
+import { getPerformanceScore, getScoreBand, getScoreBreakdown } from "@/lib/performance-utils";
 import { formatBytes, formatCount, formatMs } from "@/lib/format";
-import { getTraceWindow } from "@/lib/timeline";
 import type { ComplexPerformanceData } from "@/types/profiling-type";
 
 interface PerformanceStatsProps {
   data: ComplexPerformanceData;
+  diagnosis: Diagnosis;
 }
 
-function scoreTone(score: number) {
-  if (score >= 90) return { text: "text-positive", bar: "bg-positive", label: "Good" };
-  if (score >= 50) return { text: "text-warning", bar: "bg-warning", label: "Needs work" };
-  return { text: "text-destructive", bar: "bg-destructive", label: "Poor" };
-}
+const BAR = { good: "bg-positive", "needs-improvement": "bg-warning", poor: "bg-destructive" } as const;
 
-export function PerformanceStats({ data }: PerformanceStatsProps) {
+export function PerformanceStats({ data, diagnosis }: PerformanceStatsProps) {
   const score = getPerformanceScore(data);
   const penalties = getScoreBreakdown(data);
-  const critical = getCriticalIssuesCount(data);
-  const tone = scoreTone(score);
+  const critical = diagnosis.counts.critical;
+  const band = getScoreBand(score);
 
   const transferred = data.networkRequests.reduce((s, r) => s + r.size, 0);
   const compile = data.wasmModules.reduce((s, m) => s + m.compileTime, 0);
@@ -26,8 +24,7 @@ export function PerformanceStats({ data }: PerformanceStatsProps) {
   const protocols = data.protocols.length;
   const slowRequests = data.networkRequests.filter((r) => r.duration > 1000).length;
 
-  const events = data.traceEvents ?? [];
-  const recordedMs = getTraceWindow(events).durationMs;
+  const recordedMs = data.timeline.durationMs;
 
   const stats = [
     {
@@ -53,12 +50,12 @@ export function PerformanceStats({ data }: PerformanceStatsProps) {
     {
       label: "Recorded",
       value: recordedMs > 0 ? formatMs(recordedMs) : "–",
-      sub: `${formatCount(events.length)} trace events`,
+      sub: `${formatCount(data.traceEventCount)} trace events`,
     },
     {
-      label: "Critical issues",
+      label: "Issues",
       value: formatCount(critical),
-      sub: critical ? "see the Issues tab" : "nothing critical",
+      sub: `critical · ${formatCount(diagnosis.counts.warning)} warnings · ${formatCount(diagnosis.counts.info)} info`,
       danger: critical > 0,
     },
   ];
@@ -71,7 +68,7 @@ export function PerformanceStats({ data }: PerformanceStatsProps) {
       <div className="flex flex-col gap-5 bg-card p-6">
         <div className="flex items-baseline justify-between">
           <span className="text-[13px] text-muted-foreground">Performance score</span>
-          <span className={`text-xs ${tone.text}`}>{tone.label}</span>
+          <RatingBadge rating={band} />
         </div>
         <div className="flex items-baseline gap-2">
           <span className="text-6xl font-medium leading-none tracking-tight text-foreground">{score}</span>
@@ -85,16 +82,22 @@ export function PerformanceStats({ data }: PerformanceStatsProps) {
           aria-valuenow={score}
           aria-label="Performance score"
         >
-          <div className={`h-full rounded-full ${tone.bar}`} style={{ width: `${Math.max(score, 0)}%` }} />
+          <div className={`h-full rounded-full ${BAR[band]}`} style={{ width: `${Math.max(score, 0)}%` }} />
         </div>
         {penalties.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">What lowers it</p>
             <ul className="space-y-1.5 text-[13px]">
               {penalties.map((p) => (
-                <li key={p.label} className="flex items-baseline justify-between gap-4">
+                <li key={p.ruleId} className="flex items-baseline justify-between gap-4">
                   <span className="text-neutral-300">{p.label}</span>
-                  <span className="num shrink-0 text-xs text-muted-foreground">−{p.points}</span>
+                  <span
+                    className="num shrink-0 text-xs text-muted-foreground"
+                    title={`This rule takes at most ${p.max} points`}
+                  >
+                    −{p.points}
+                    <span className="text-neutral-600"> / {p.max}</span>
+                  </span>
                 </li>
               ))}
             </ul>

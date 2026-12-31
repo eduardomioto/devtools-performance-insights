@@ -103,8 +103,12 @@ export function DataTable({
       {caption && <caption className="sr-only">{caption}</caption>}
       <thead>
         <tr className="border-b text-xs text-muted-foreground">
-          {columns.map((c) => (
-            <th key={c.label} scope="col" className={cn("py-2 pr-4 font-normal", c.align === "right" && "text-right")}>
+          {columns.map((c, i) => (
+            <th
+              key={`${i}-${c.label}`}
+              scope="col"
+              className={cn("py-2 pr-4 font-normal", c.align === "right" && "text-right")}
+            >
               {c.label}
             </th>
           ))}

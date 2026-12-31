@@ -3,18 +3,16 @@
 import { ChartCard, DataTable, LegendItem } from "@/components/charts/chart-card";
 import { TipRows, useHoverTip } from "@/components/charts/hover-tip";
 import { chart } from "@/lib/chart-theme";
-import { formatBytes, formatCount, formatMs, formatPercent } from "@/lib/format";
+import {
+  formatBytes,
+  formatCount,
+  formatMs,
+  formatPercent,
+  isKnownProtocol,
+  protocolLabel,
+  protocolRank,
+} from "@/lib/format";
 import type { ProtocolInfo } from "@/types/profiling-type";
-
-const ORDER = ["http/1.1", "http/1.0", "h2", "http/2", "h3", "http/3"];
-const LABEL: Record<string, string> = {
-  "http/1.0": "HTTP/1.0",
-  "http/1.1": "HTTP/1.1",
-  h2: "HTTP/2",
-  "http/2": "HTTP/2",
-  h3: "HTTP/3",
-  "http/3": "HTTP/3",
-};
 
 /** Protocol versions are ordered (1.1 -> 2 -> 3), so they share one hue from dark to bright. */
 function protocolColor(index: number, count: number) {
@@ -34,16 +32,17 @@ export function ProtocolPerformanceChart({ protocols }: { protocols: ProtocolInf
     );
   }
 
-  const rank = (p: string) => {
-    const i = ORDER.indexOf(p.toLowerCase());
-    return i === -1 ? -1 : i;
-  };
-  const rows = [...protocols].sort((a, b) => rank(a.protocol) - rank(b.protocol));
+  const rows = [...protocols].sort((a, b) => protocolRank(a.protocol) - protocolRank(b.protocol));
+  const versions = rows.filter((p) => isKnownProtocol(p.protocol));
   const total = rows.reduce((s, p) => s + p.requests, 0) || 1;
   const maxLatency = Math.max(...rows.map((p) => p.avgLatency), 1);
   const slowest = rows.reduce((a, b) => (b.avgLatency > a.avgLatency ? b : a));
-  const name = (p: string) => LABEL[p.toLowerCase()] ?? p.toUpperCase();
-  const colored = rows.map((p, i) => ({ ...p, color: protocolColor(i, rows.length), label: name(p.protocol) }));
+  // Versions share the ordinal ramp; protocols the profile did not name stay neutral gray.
+  const colored = rows.map((p) => ({
+    ...p,
+    color: isKnownProtocol(p.protocol) ? protocolColor(versions.indexOf(p), versions.length) : chart.context,
+    label: protocolLabel(p.protocol),
+  }));
 
   return (
     <ChartCard
@@ -131,7 +130,7 @@ export function ProtocolPerformanceChart({ protocols }: { protocols: ProtocolInf
       </div>
       {rows.length > 1 && (
         <p className="mt-4 text-[13px] text-muted-foreground">
-          {name(slowest.protocol)} is the slowest at{" "}
+          {protocolLabel(slowest.protocol)} is the slowest at{" "}
           <span className="num text-neutral-200">{formatMs(slowest.avgLatency)}</span> per request on average.
         </p>
       )}

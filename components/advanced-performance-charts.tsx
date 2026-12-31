@@ -1,27 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
 import { ActivityTimeline } from "@/components/charts/activity-timeline";
 import { NetworkWaterfallChart } from "@/components/charts/network-waterfall-chart";
 import { ProtocolPerformanceChart } from "@/components/charts/protocol-performance-chart";
 import { DomainDistributionChart } from "@/components/charts/domain-distribution-chart";
 import { WasmPerformanceChart } from "@/components/charts/wasm-performance-chart";
 import { GlbComplexityChart } from "@/components/charts/glb-complexity-chart";
-import { buildActivityLanes, getMilestones, getTraceWindow } from "@/lib/timeline";
 import type { ComplexPerformanceData } from "@/types/profiling-type";
 
 /** Overview tab: what happened over time first, then where the time and bytes went. */
 export default function AdvancedPerformanceCharts({ data }: { data: ComplexPerformanceData }) {
-  const timeline = useMemo(() => {
-    const window = getTraceWindow(data.traceEvents ?? []);
-    const { lanes, bucketMs } = buildActivityLanes(data.traceEvents ?? [], data.networkRequests, window);
-    return {
-      lanes,
-      bucketMs,
-      durationMs: bucketMs * (lanes[0]?.values.length ?? 0),
-      milestones: getMilestones(data.traceEvents ?? [], window),
-    };
-  }, [data]);
+  const { lanes, bucketMs, milestones } = data.timeline;
+  const timeline = { lanes, bucketMs, milestones, durationMs: bucketMs * (lanes[0]?.values.length ?? 0) };
 
   return (
     <div className="grid gap-4 sm:gap-6">

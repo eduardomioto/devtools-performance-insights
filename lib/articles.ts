@@ -36,7 +36,7 @@ export interface Article {
   Inline `code` in paragraphs and list items is rendered as <code>.
   Thresholds follow web.dev for Core Web Vitals and Lighthouse for lab metrics.
   "In PerfAnalyzer" sections describe only what the app computes today
-  (see lib/performance-utils.ts and lib/data-processing.ts).
+  (see lib/web-vitals.ts, lib/performance-utils.ts and lib/diagnostics.ts).
 */
 export const articles: Article[] = [
   {
@@ -91,7 +91,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "PerfAnalyzer lists every request in the profile with its protocol, duration and size, so a slow or late LCP resource shows up in the network waterfall. Large GLB models and WASM modules that compete for bandwidth with the LCP image are flagged in the Issues tab.",
+          "PerfAnalyzer reads LCP from the last `largestContentfulPaint::Candidate` event in the trace and rates it against these thresholds. When the LCP element is an image, the Issues tab names the file, when its request started and how long it took to download, and the Optimize tab gives the preload tag for it. LCP carries the most weight in the score: 20 points when poor, 10 when it needs improvement.",
         ],
       },
     ],
@@ -144,7 +144,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "INP is a field metric, so it comes from real users. In a lab profile PerfAnalyzer points at its usual causes: WASM modules that compile for more than 100 ms are counted as critical issues, because compilation on the main thread delays any input that arrives at the same time.",
+          "PerfAnalyzer measures INP from the `EventTiming` events of the clicks, taps and key presses in the recording, keeps the longest event of each interaction and ignores one outlier per 50 interactions, like Chrome does. A recording without interactions shows INP as not measured, so click and type while you record. The Issues tab lists the slowest interactions, and the long tasks around them are in the Total Blocking Time finding.",
         ],
       },
     ],
@@ -196,6 +196,12 @@ export const articles: Article[] = [
           "Make pages eligible for the back/forward cache so return visits do not shift at all",
         ],
       },
+      {
+        heading: "In PerfAnalyzer",
+        paragraphs: [
+          "PerfAnalyzer adds up the `LayoutShift` events in the trace, skipping shifts within 500 ms of input, and groups them into session windows (gaps under 1 s, at most 5 s long). CLS is the worst window. The Issues tab lists the shifts of that window with their time and score, so you can find the element that moved in the DevTools Layout Shifts track.",
+        ],
+      },
     ],
     related: ["largest-contentful-paint", "first-contentful-paint", "glb-model-weight"],
   },
@@ -240,7 +246,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The Top Domains panel shows the average response time per domain, colour coded above 500 ms and 1000 ms, and the Protocols tab compares average latency of HTTP/1.1, HTTP/2 and HTTP/3. Both help you see whether one origin or one protocol is slowing the first byte down.",
+          "PerfAnalyzer measures TTFB from navigation start to the response headers of the main document, so the recording has to include the page load (use Record and reload). The Domains chart shows the average response time per domain and the Protocols tab compares HTTP/1.1, HTTP/2 and HTTP/3, which helps when one origin is slowing everything down.",
         ],
       },
     ],
@@ -284,7 +290,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "PerfAnalyzer's recommendations estimate the FCP gain of fixes such as streaming WASM compilation, so you can see which change moves the first paint the most.",
+          "PerfAnalyzer reads FCP from the `firstContentfulPaint` event. When it is slow, the Issues tab lists the requests Chrome marked as render-blocking, with their duration and size, because those are the usual reason the first paint waits.",
         ],
       },
     ],
@@ -403,7 +409,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The network waterfall lists every request with its duration and size. Requests that take longer than one second cost 2 points each in the performance score, and longer than two seconds count as critical issues.",
+          "The activity timeline and the network waterfall mark DOMContentLoaded and Load, so you can see which requests finished before and after them. Requests longer than one second take 1 point each off the score, up to 10 points.",
         ],
       },
     ],
@@ -446,7 +452,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The timeline chart shows CPU, memory, network, WASM and GPU activity over the recording, so periods of sustained main-thread work stand out. Each WASM module that compiles for more than 100 ms costs 5 points in the score.",
+          "PerfAnalyzer finds the page's main thread (the busiest `CrRendererMain`), takes every task longer than 50 ms and adds up the part beyond 50 ms from the first paint to the end of the recording. That is close to Lighthouse, which stops at Time to Interactive, so numbers from long recordings can be higher. The Issues tab lists the longest tasks with the script that ran inside each one.",
         ],
       },
     ],
@@ -488,6 +494,12 @@ export const articles: Article[] = [
           "Defer non-urgent work with `requestIdleCallback`",
           "Move parsing, compression and WASM work to a Web Worker",
           "Split bundles so each script evaluates in a shorter task",
+        ],
+      },
+      {
+        heading: "In PerfAnalyzer",
+        paragraphs: [
+          "PerfAnalyzer lists the long tasks on the page's main thread with their start, duration and the script or WASM module that ran longest inside them. They feed Total Blocking Time, and a single task over 200 ms is reported even when TBT is fine overall.",
         ],
       },
     ],
@@ -532,7 +544,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The Resources tab lists every WASM module with its size, load, compile and instantiate time. Each module that compiles for more than 100 ms costs 5 points in the performance score and counts as a critical issue, and the Optimize tab shows the code change to streaming compilation.",
+          "The Resources tab lists every WASM module with its size, download, compile and instantiate time. Each module that compiles in more than 100 ms takes 1 point off the score, 2 above 200 ms, up to 10 points, and the Optimize tab shows the switch to streaming compilation for the slowest module.",
         ],
       },
     ],
@@ -577,7 +589,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The Resources tab lists every GLB file with its size, load time, vertices, textures and materials, and the 3D Model Complexity chart plots size against load time. Each model above 1 MB costs 10 points in the score, and models above 20 MB count as critical issues.",
+          "The Resources tab lists every GLB and glTF file with its size and load time, and the 3D models chart plots one against the other. Vertex, texture and material counts appear only when the loader wrote them to the trace; PerfAnalyzer does not guess them. Each model above 1 MB takes 1 point off the score, 3 above 20 MB, up to 10 points, and models above 20 MB are critical issues.",
         ],
       },
     ],
@@ -619,7 +631,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The Protocol Distribution panel counts requests, total size and average latency for each protocol, and the Protocols tab compares them per domain. Legacy HTTP/1.1 requests are flagged in the Issues tab.",
+          "The Protocols chart counts requests, bytes and average latency for each protocol, and the Protocols tab shows the median and 90th percentile per protocol and per domain. HTTP/1.1 requests are flagged in the Issues tab, as a warning when a domain has more than 6 of them and they had to queue.",
         ],
       },
     ],
@@ -663,7 +675,7 @@ export const articles: Article[] = [
       {
         heading: "In PerfAnalyzer",
         paragraphs: [
-          "The performance score drops 15 points when a profile has more than 100 requests and 2 points for every request that takes longer than one second. More than 200 requests, or any request longer than two seconds, counts as a critical issue. The network waterfall lists all of them.",
+          "The score loses 3 points above 100 requests and 5 above 200, 1 point for every request longer than one second (up to 10) and 1 for every failed request (up to 5). The Issues tab breaks the request count down by type and lists the slowest and failed requests, and the waterfall shows all of them.",
         ],
       },
     ],

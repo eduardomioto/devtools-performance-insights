@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ComplexPerformanceData } from "@/types/profiling-type";
 
@@ -12,7 +13,14 @@ export function DashboardHeader({ performanceData }: DashboardHeaderProps) {
         className={`mx-auto flex h-14 items-center justify-between gap-4 px-4 sm:px-8 ${performanceData ? "" : "max-w-[1440px]"}`}
       >
         <Link href="/landing" className="flex items-center gap-3">
-          <img src="/logo_transparent.svg" alt="" className="h-6 w-6 brightness-150 grayscale" width={24} height={24} />
+          <Image
+            src="/logo_transparent.svg"
+            alt=""
+            className="h-6 w-6 brightness-150 grayscale"
+            width={24}
+            height={24}
+            unoptimized
+          />
           <span className="text-[15px] font-medium text-foreground">Advanced Performance Analytics</span>
         </Link>
 

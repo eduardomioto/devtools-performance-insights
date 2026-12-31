@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const links = [
@@ -12,7 +13,14 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur-sm">
       <nav className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-6 px-6">
         <Link href="/landing" className="flex items-center gap-3">
-          <img src="/logo_transparent.svg" alt="" className="h-6 w-6 brightness-150 grayscale" width={24} height={24} />
+          <Image
+            src="/logo_transparent.svg"
+            alt=""
+            className="h-6 w-6 brightness-150 grayscale"
+            width={24}
+            height={24}
+            unoptimized
+          />
           <span className="text-[15px] font-medium text-foreground">PerfAnalyzer</span>
         </Link>
         <div className="flex items-center gap-6">

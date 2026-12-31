@@ -86,9 +86,9 @@ export function GlbComplexityChart({ files }: { files: GLBFile[] }) {
               f.name,
               formatBytes(f.size),
               formatMs(f.loadTime),
-              formatCount(f.vertices),
-              f.textures,
-              f.materials,
+              f.vertices ? formatCount(f.vertices) : "–",
+              f.textures || "–",
+              f.materials || "–",
             ])}
         />
       }
@@ -135,8 +135,12 @@ export function GlbComplexityChart({ files }: { files: GLBFile[] }) {
                       rows={[
                         { label: "load time", value: formatMs(p.loadTime) },
                         { label: "size", value: `${p.sizeMB.toFixed(1)} MB` },
-                        { label: "vertices", value: formatCount(p.vertices) },
-                        { label: "textures · materials", value: `${p.textures} · ${p.materials}` },
+                        ...(p.vertices
+                          ? [
+                              { label: "vertices", value: formatCount(p.vertices) },
+                              { label: "textures · materials", value: `${p.textures} · ${p.materials}` },
+                            ]
+                          : []),
                       ]}
                     />
                   </div>

@@ -16,7 +16,7 @@ import {
 import type { Milestone } from "@/lib/timeline";
 import type { NetworkRequest } from "@/types/profiling-type";
 
-/** Same threshold the score uses: every request over 1 s costs 2 points. */
+/** Same threshold the score uses: every request over 1 s takes 1 point off (at most 10). */
 const SLOW_MS = 1000;
 const PAGE = 60;
 

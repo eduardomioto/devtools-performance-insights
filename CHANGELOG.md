@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- Web Vitals measured from the trace: LCP, INP, CLS, FCP, TTFB and Total Blocking Time, with long tasks, layout shifts, interactions and the LCP element as evidence.
+- Issues and Optimize tabs generated from the profile: each finding only appears when the data shows it, with its numbers, the rows behind it, a fix with a code example and the passed checks.
+- Export the analysis as Markdown or JSON, or copy the Markdown report.
+- `.json.gz` profiles and bare trace-event arrays are accepted; Lighthouse reports, `.cpuprofile` and HAR files get a specific message.
+- Unit tests for the analysis code (`yarn test`), run in CI.
+
 - Open source project kit: issue forms, pull request template, CODEOWNERS, SUPPORT and GOVERNANCE guides, CI, CodeQL and dependency review workflows, `.editorconfig`, `.nvmrc` and `.env.example`.
 - Articles section with one article per metric: LCP, INP, CLS, TTFB, FCP, Speed Index, DOMContentLoaded, load event, TBT, long tasks, WASM compile time, GLB model weight, HTTP protocols and network requests.
 - Pages: how to record a profile, how the score is calculated, and FAQ.
@@ -16,6 +22,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - "Sponsored by amazingfood.ai" in the footer.
 
 ### Changed
+
+- The score is built from Web Vitals and capped rules per area, so one problem can no longer push it to 0. The scoring page renders the same rules the code uses.
+- Profiles are parsed in a Web Worker with real progress (reading, parsing, analysing), up to 300 MB.
+- The sample is a deterministic synthetic trace that runs through the same parser as uploaded files.
+- Request durations come from send to finish; unknown protocols are shown as unknown instead of HTTP/1.1.
+- `yarn lint` and `yarn type-check` are clean and now block CI.
 
 - New black interface with a single amber accent, Geist typefaces and a timeline-style upload area.
 - The dashboard uses the full screen width once a profile or the sample is loaded.
@@ -26,6 +38,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The pre-commit hook only checks Prettier on staged `.ts`/`.tsx` files instead of running a full build; CI runs the build.
 
 ### Removed
+
+- Fixed recommendations with invented savings, and GLB vertex and texture counts estimated from file size.
+- Unused UI components, the unused toast system, 31 runtime dependencies they needed and 6 unused test packages.
 
 - Unused dependencies: Expo, React Native, Three.js and React Three Fiber, the shadcn CLI and `@vercel/analytics`.
 

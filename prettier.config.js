@@ -1,5 +1,5 @@
 /** @type {import('prettier').Config & import('prettier-plugin-tailwindcss').PluginOptions} */
-export default {
+const config = {
   plugins: ["prettier-plugin-tailwindcss"],
   singleQuote: false,
   tabWidth: 2,
@@ -8,3 +8,5 @@ export default {
   trailingComma: "es5",
   tailwindConfig: "./tailwind.config.ts",
 };
+
+export default config;

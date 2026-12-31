@@ -5,20 +5,20 @@ import { AlertTriangle } from "lucide-react";
 import { ChartCard, DataTable, LegendItem } from "@/components/charts/chart-card";
 import { TipRows, useHoverTip } from "@/components/charts/hover-tip";
 import { chart } from "@/lib/chart-theme";
-import { formatBytes, formatCount, formatMs, formatMsTick, niceTicks, tickAlignClass } from "@/lib/format";
+import {
+  formatBytes,
+  formatCount,
+  formatMs,
+  formatMsTick,
+  niceTicks,
+  protocolLabel,
+  protocolRank,
+  tickAlignClass,
+} from "@/lib/format";
 import type { ComplexPerformanceData, NetworkRequest } from "@/types/profiling-type";
 
-const ORDER = ["http/1.0", "http/1.1", "h2", "http/2", "h3", "http/3"];
-const LABEL: Record<string, string> = {
-  "http/1.0": "HTTP/1.0",
-  "http/1.1": "HTTP/1.1",
-  h2: "HTTP/2",
-  "http/2": "HTTP/2",
-  h3: "HTTP/3",
-  "http/3": "HTTP/3",
-};
-const label = (p: string) => LABEL[p.toLowerCase()] ?? p.toUpperCase();
-const rank = (p: string) => ORDER.indexOf(p.toLowerCase());
+const label = protocolLabel;
+const rank = protocolRank;
 
 function quantile(sorted: number[], q: number) {
   if (sorted.length === 0) return 0;

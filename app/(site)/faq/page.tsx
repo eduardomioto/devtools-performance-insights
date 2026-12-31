@@ -6,7 +6,7 @@ import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Frequently asked questions",
   description:
-    "Answers about PerfAnalyzer: privacy of uploaded profiles, supported files, browsers, file size, the sample profile and the performance score.",
+    "Answers about PerfAnalyzer: privacy of uploaded profiles, supported files (.json and .json.gz), browsers, file size, the sample profile and the performance score.",
   path: "/faq",
 });
 
@@ -17,7 +17,7 @@ const faqs: { q: string; a: string; link?: { href: string; label: string } }[] =
   },
   {
     q: "Which file do I need?",
-    a: "The JSON trace exported from the Performance panel in Chrome DevTools. The analyzer expects a file with trace events. If Chrome saved it as .json.gz, decompress it first.",
+    a: "The trace saved from the Performance panel in Chrome DevTools, as .json or .json.gz. Both the { traceEvents } format and a bare array of trace events work. Lighthouse reports, .cpuprofile and HAR files are recognised and rejected with a note on what to record instead.",
     link: { href: "/how-to-record", label: "How to record a profile" },
   },
   {
@@ -26,15 +26,15 @@ const faqs: { q: string; a: string; link?: { href: string; label: string } }[] =
   },
   {
     q: "How large can the file be?",
-    a: "The upload screen recommends files up to 50 MB. The whole file is read into memory, so larger profiles take longer to parse and can run out of memory on small devices. Short recordings of one scenario keep the file small.",
+    a: "Up to 300 MB. The file is parsed in a background worker, so the page stays responsive, but it still has to fit in memory: large traces can fail on phones and small laptops. A page load plus a few interactions is usually a few tens of MB.",
   },
   {
     q: "What is in the sample profile?",
-    a: "A generated profile of a complex web application with 547 requests across 10 domains, 10 WASM modules and 52 GLB models, so every view has something to show.",
+    a: "A synthetic Chrome trace of a 3D product configurator: a page load, two interactions, three WASM decoders and four glTF models. It runs through the same parser as your files and is the same every time, so you can see every view and issue type.",
   },
   {
     q: "How is the performance score calculated?",
-    a: "It starts at 100 and loses points for slow WASM compilation, large GLB models, too many requests and slow requests.",
+    a: "It starts at 100. Web Vitals that need improvement or are poor take the most points; slow or failed requests, too many requests, slow WASM compilation and heavy 3D models take the rest. Each rule has a limit, so one problem cannot zero the score.",
     link: { href: "/scoring", label: "How the score works" },
   },
   {

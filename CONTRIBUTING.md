@@ -54,21 +54,30 @@ git switch -c fix/short-description upstream/feature
 1. Keep the pull request focused on one thing. Small PRs get reviewed faster.
 2. Run the checks below before pushing.
 3. For UI changes, attach before/after screenshots and check a narrow (mobile) viewport.
-4. Update docs when behaviour changes: README, an article, or the [scoring page](<app/(site)/scoring/page.tsx>) if you touch [`lib/performance-utils.ts`](lib/performance-utils.ts).
+4. Update docs when behaviour changes: README, or the "In PerfAnalyzer" section of an article in [`lib/articles.ts`](lib/articles.ts). The [scoring page](<app/(site)/scoring/page.tsx>) renders the rules from [`lib/performance-utils.ts`](lib/performance-utils.ts), so it updates itself. See [docs/performance-rules.md](docs/performance-rules.md) for where each rule lives.
 5. Add an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice.
 
 ### Checks
 
 ```bash
-yarn format:check   # Prettier (CI blocks on this)
-yarn build          # Production build (CI blocks on this)
+yarn format:check   # Prettier
 yarn lint           # ESLint
 yarn type-check     # TypeScript
+yarn test           # Jest unit tests for the analysis code in lib/
+yarn build          # Production build
 ```
+
+CI blocks on all five.
 
 The Husky pre-commit hook only checks Prettier on the `.ts`/`.tsx` files you staged, so commits stay fast. The full build, lint and type-check run in CI.
 
-> **Known debt:** `yarn lint` and `yarn type-check` currently report errors in existing code (mostly `any` and unused variables). CI runs them but does not block on them yet. Do not add new ones, and fixing old ones is a welcome contribution. Once both are clean they will become required.
+### Tests
+
+Tests live in [`__tests__/`](__tests__) and cover the parts that turn a trace into numbers: parsing, Web Vitals,
+request extraction, the score, the findings and the reports. They build small traces with the helpers in
+[`__tests__/helpers.ts`](__tests__/helpers.ts); the sample profile in [`lib/sample-data.ts`](lib/sample-data.ts) is
+deterministic, so tests can assert on it too. If a real profile is parsed wrong, reduce it to the few events that
+matter and add them as a test case (never commit a full profile: it can contain private URLs).
 
 ### Commit messages
 

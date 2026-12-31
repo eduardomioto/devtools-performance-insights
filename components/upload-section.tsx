@@ -1,43 +1,63 @@
 "use client";
 
 import type React from "react";
-import { useState, useCallback } from "react";
-import { Upload, AlertTriangle, Zap, Database, Cpu, HelpCircle, X, ArrowRight } from "lucide-react";
+import { useState, useCallback, useMemo } from "react";
+import { Upload, AlertTriangle, Zap, Database, Cpu, Gauge, HelpCircle, X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { formatBytes, formatCount } from "@/lib/format";
+import { MAX_FILE_LABEL } from "@/lib/parse-profile";
+import { diagnose } from "@/lib/diagnostics";
+import { generateComplexSampleData } from "@/lib/sample-data";
+import type { ProgressPhase } from "@/hooks/use-performance-data";
 
 interface UploadSectionProps {
   isLoading: boolean;
   error: string | null;
   uploadProgress: number;
+  uploadPhase: ProgressPhase | null;
   onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onFileDrop: (file: File) => void;
   onLoadSample: () => void;
 }
 
+const PHASE_LABEL: Record<ProgressPhase, string> = {
+  reading: "Reading the file",
+  parsing: "Parsing JSON",
+  analyzing: "Measuring Web Vitals and requests",
+};
+
+const ACCEPTED = /\.json(\.gz)?$|\.gz$/i;
+
 const features = [
+  {
+    icon: Gauge,
+    title: "Web Vitals from the trace",
+    body: "LCP, INP, CLS, FCP, TTFB and Total Blocking Time, with the long tasks, shifts and interactions behind them.",
+  },
   {
     icon: Zap,
     title: "WebAssembly performance",
-    body: "Analyze WASM compilation times, memory usage, and execution bottlenecks across modules.",
+    body: "Download, compile and instantiate time for every module, and the main-thread tasks they block.",
   },
   {
     icon: Cpu,
     title: "3D model optimization",
-    body: "Deep dive into GLB/GLTF files, vertex counts, texture analysis, and rendering performance.",
+    body: "Size and load time of every GLB and glTF model, with the files to compress first.",
   },
   {
     icon: Database,
     title: "Multi-protocol analysis",
-    body: "Compare HTTP/1.1, HTTP/2, and HTTP/3 performance across multiple domains.",
+    body: "HTTP/1.1, HTTP/2 and HTTP/3 per domain, slow and failed requests, and render-blocking files.",
   },
 ];
 
 const highlights = [
-  { value: "200+", label: "Metrics tracked" },
-  { value: "8+", label: "Analysis views" },
-  { value: "50+", label: "Optimization tips" },
+  { value: "6", label: "Web Vitals measured" },
+  { value: "0 bytes", label: "Of your profile uploaded" },
+  { value: MAX_FILE_LABEL, label: "Largest profile" },
 ];
 
 // Ghost waterfall drawn behind the drop zone: start and width as % of the timeline.
@@ -58,9 +78,26 @@ const slowestRow = 4;
 
 const rulerLabels = ["0", "250", "500", "750", "1000 ms"];
 
-export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, onLoadSample }: UploadSectionProps) {
+export function UploadSection({
+  isLoading,
+  error,
+  uploadProgress,
+  uploadPhase,
+  onFileUpload,
+  onFileDrop,
+  onLoadSample,
+}: UploadSectionProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
+  const [dropError, setDropError] = useState<string | null>(null);
+
+  // The sample is deterministic, so this line always matches what "Load sample" shows.
+  const sampleSummary = useMemo(() => {
+    const d = generateComplexSampleData();
+    const bytes = d.networkRequests.reduce((s, r) => s + r.size, 0);
+    const issues = diagnose(d).issues.length;
+    return `${formatCount(d.networkRequests.length)} requests · ${formatBytes(bytes)} · ${d.wasmModules.length} WASM modules · ${d.glbFiles.length} 3D models · ${issues} issues`;
+  }, []);
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -77,18 +114,16 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
       e.preventDefault();
       setIsDragOver(false);
 
-      const files = e.dataTransfer.files;
-      if (files.length > 0) {
-        const file = files[0];
-        if (file.type === "application/json" || file.name.endsWith(".json")) {
-          const syntheticEvent = {
-            target: { files: files },
-          } as React.ChangeEvent<HTMLInputElement>;
-          onFileUpload(syntheticEvent);
-        }
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      if (file.type === "application/json" || ACCEPTED.test(file.name)) {
+        setDropError(null);
+        onFileDrop(file);
+      } else {
+        setDropError(`${file.name} is not a .json or .json.gz profile.`);
       }
     },
-    [onFileUpload]
+    [onFileDrop]
   );
 
   return (
@@ -101,7 +136,8 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
             Find where your page spends its milliseconds
           </h1>
           <p className="max-w-[36rem] text-lg leading-7 text-neutral-400">
-            Analyze complex Chrome profiles with WASM, GLB files, HTTP/2-3, and multi-domain architectures.
+            Drop a Chrome DevTools trace to get its Web Vitals, the requests and tasks behind them, and what to fix
+            first. The file is read in your browser and never leaves it.
           </p>
         </div>
 
@@ -172,9 +208,9 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
                     <h2 className="text-lg font-medium text-foreground">
                       {isDragOver ? "Drop to analyze" : "Drop a DevTools profile"}
                     </h2>
-                    <p className="text-sm text-neutral-400">Drag and drop your .json file or click to browse</p>
+                    <p className="text-sm text-neutral-400">Drag and drop the saved trace or click to browse</p>
                   </div>
-                  <p className="num text-xs text-muted-foreground">.json only · max 50 MB</p>
+                  <p className="num text-xs text-muted-foreground">.json or .json.gz · up to {MAX_FILE_LABEL}</p>
                 </div>
               </div>
             </div>
@@ -183,14 +219,14 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
           <Input
             id="profile-upload"
             type="file"
-            accept=".json"
+            accept=".json,.gz,application/json,application/gzip"
             onChange={onFileUpload}
             disabled={isLoading}
             className="hidden"
           />
 
           {/* progress */}
-          {uploadProgress > 0 && uploadProgress < 100 && (
+          {isLoading && (
             <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-neutral-800">
               <div
                 className="h-full bg-signal transition-[width] duration-300 ease-out"
@@ -204,17 +240,15 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
         <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <h3 className="text-[15px] font-medium text-foreground">No profile at hand? Try the sample</h3>
-            <p className="num text-xs text-muted-foreground">
-              547 requests · 10 WASM modules · 52 GLB files · 10 domains
-            </p>
+            <p className="num text-xs text-muted-foreground">{sampleSummary}</p>
           </div>
           <Button
             onClick={onLoadSample}
             disabled={isLoading}
             className="h-10 flex-shrink-0 rounded-[10px] px-4 font-medium transition-[transform,background-color] active:scale-[0.98]"
           >
-            {isLoading ? "Processing profile" : "Load sample"}
-            {!isLoading && <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.5} />}
+            Load sample
+            <ArrowRight className="ml-2 h-4 w-4" strokeWidth={1.5} />
           </Button>
         </div>
 
@@ -227,17 +261,18 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
           How to export a profile from Chrome DevTools
         </button>
 
-        {error && (
+        {(error || dropError) && (
           <Alert className="border-destructive/30 bg-destructive/[0.06]">
             <AlertTriangle className="h-4 w-4 text-destructive" />
-            <AlertDescription className="text-sm text-foreground">{error}</AlertDescription>
+            <AlertDescription className="text-sm text-foreground">{error ?? dropError}</AlertDescription>
           </Alert>
         )}
 
         {isLoading && (
-          <div className="flex items-center gap-3 text-sm text-neutral-400">
+          <div className="flex items-center gap-3 text-sm text-neutral-400" role="status" aria-live="polite">
             <div className="h-4 w-4 animate-spin rounded-full border-2 border-neutral-700 border-t-signal" />
-            Processing profile, this may take a moment
+            {uploadPhase ? PHASE_LABEL[uploadPhase] : "Starting"}
+            <span className="num text-xs text-muted-foreground">{uploadProgress}%</span>
           </div>
         )}
       </div>
@@ -276,12 +311,15 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
                   Open Chrome DevTools (<kbd className="num rounded border bg-secondary px-1.5 text-xs">F12</kbd>) and
                   go to the <span className="text-foreground">Performance</span> tab
                 </>,
-                <>Click record and interact with your application to capture performance data</>,
                 <>
-                  Stop recording and use the <span className="text-foreground">export</span> button (download icon) to
-                  save the profile as a .json file
+                  Click <span className="text-foreground">Record and reload</span> to capture the page load, then click
+                  and type on the page so INP has interactions to measure
                 </>,
-                <>Upload the exported .json file here for the detailed analysis</>,
+                <>
+                  Stop recording and use the <span className="text-foreground">Save profile</span> button (download
+                  icon). Chrome saves a .json or .json.gz file
+                </>,
+                <>Drop that file here. It is read in your browser; nothing is uploaded</>,
               ].map((step, i) => (
                 <li key={i} className="flex gap-4">
                   <span className="num w-5 flex-shrink-0 pt-px text-xs text-signal">
@@ -293,8 +331,8 @@ export function UploadSection({ isLoading, error, uploadProgress, onFileUpload, 
             </ol>
 
             <p className="mt-6 border-t pt-4 text-[13px] leading-5 text-muted-foreground">
-              For best results, record during complex interactions involving WASM modules, 3D rendering, or heavy
-              network activity.
+              Record with CPU and network throttling for numbers closer to a mid-range phone. Keep recordings short: a
+              page load and a few interactions is enough.
             </p>
           </div>
         </div>

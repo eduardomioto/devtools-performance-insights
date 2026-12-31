@@ -1,478 +1,319 @@
 import type {
   ComplexPerformanceData,
-  NetworkRequest,
-  WasmModule,
-  GLBFile,
   DomainInfo,
+  GLBFile,
+  NetworkRequest,
+  ProfileSource,
   ProtocolInfo,
+  WasmModule,
 } from "@/types/profiling-type";
-import { getTraceWindow } from "@/lib/timeline";
+import {
+  buildActivityLanes,
+  eventData,
+  getMilestones,
+  getTraceWindow,
+  type TraceEvent,
+  type TraceWindow,
+} from "@/lib/timeline";
+import { computeWebVitals } from "@/lib/web-vitals";
 
-export function processRealPerformanceData(rawData: any): ComplexPerformanceData {
-  console.log("Processing real Chrome DevTools data:", rawData);
+export interface RawProfile {
+  traceEvents: TraceEvent[];
+  metadata: Record<string, unknown>;
+}
 
-  // Extract trace events from the uploaded file
-  const traceEvents = rawData.traceEvents || [];
-  console.log(`Found ${traceEvents.length} trace events`);
+/** Runs every extractor over a profile. Pure, so it runs the same in the worker, the sample and the tests. */
+export function analyzeProfile(
+  profile: RawProfile,
+  source: ProfileSource = { kind: "upload" },
+  onProgress?: (fraction: number) => void
+): ComplexPerformanceData {
+  const events = profile.traceEvents;
+  const window = getTraceWindow(events);
+  const categories = new Set<string>();
+  for (const e of events) if (e.cat) categories.add(e.cat);
+  onProgress?.(0.1);
 
-  // Extract metadata from the uploaded file
-  const metadata = rawData.metadata || {};
-
-  // Extract categories from actual trace events
-  const categories = [...new Set(traceEvents.map((event: any) => event.cat).filter(Boolean))];
-  console.log("Categories found:", categories);
-
-  // Process network requests from REAL trace events
-  const networkRequests = extractNetworkRequestsFromTraceEvents(traceEvents, getTraceWindow(traceEvents).originUs);
-  console.log(`Extracted ${networkRequests.length} network requests`);
-
-  // Process WASM modules from REAL trace events
-  const wasmModules = extractWasmModulesFromTraceEvents(traceEvents);
-  console.log(`Found ${wasmModules.length} WASM modules`);
-
-  // Process GLB files from REAL trace events
-  const glbFiles = extractGLBFilesFromTraceEvents(traceEvents);
-  console.log(`Found ${glbFiles.length} GLB files`);
-
-  // Generate domain info from REAL network requests
-  const domains = generateDomainInfoFromRealRequests(networkRequests);
-
-  // Generate protocol info from REAL network requests
-  const protocols = generateProtocolInfoFromRealRequests(networkRequests);
+  const { requests: networkRequests, ttfbMs } = extractNetworkRequests(events, window);
+  onProgress?.(0.35);
+  const wasmModules = extractWasmModules(events, networkRequests);
+  const glbFiles = extractGlbFiles(events, networkRequests);
+  onProgress?.(0.5);
+  const milestones = getMilestones(events, window);
+  const { lanes, bucketMs } = buildActivityLanes(events, networkRequests, window);
+  onProgress?.(0.75);
+  const vitals = computeWebVitals(events, window, milestones, ttfbMs);
+  onProgress?.(0.95);
 
   return {
-    traceEvents,
-    metadata,
-    categories,
+    source,
+    metadata: profile.metadata,
+    categories: [...categories],
+    traceEventCount: events.length,
+    timeline: { ...window, lanes, bucketMs, milestones },
+    vitals,
     networkRequests,
     wasmModules,
     glbFiles,
-    domains,
-    protocols,
+    domains: generateDomainInfoFromRealRequests(networkRequests),
+    protocols: generateProtocolInfoFromRealRequests(networkRequests),
   };
 }
 
-// ENHANCED NETWORK REQUEST EXTRACTION
-function extractNetworkRequestsFromTraceEvents(traceEvents: any[], originUs = 0): NetworkRequest[] {
-  const requestMap = new Map();
-  const resourceSizeMap = new Map();
+const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-  console.log("Extracting network requests from trace events...");
-
-  // First pass: collect all network-related events
-  traceEvents.forEach((event) => {
-    const args = event.args || {};
-    const data = args.data || {};
-
-    // Handle different types of network events
-    if (
-      event.name === "ResourceSendRequest" ||
-      event.name === "ResourceReceiveResponse" ||
-      event.name === "ResourceReceivedData" ||
-      event.name === "ResourceFinish" ||
-      event.name === "ResourceWillSendRequest" ||
-      (event.cat?.includes("devtools.timeline") && data.url) ||
-      (event.cat?.includes("loading") && data.url)
-    ) {
-      if (data.url) {
-        try {
-          const url = new URL(data.url);
-          const requestId = data.requestId || event.id || data.url;
-
-          // Initialize request if not exists
-          if (!requestMap.has(requestId)) {
-            const fileExtension = data.url.split(".").pop()?.toLowerCase() || "";
-            let resourceType = data.resourceType || data.mimeType || "other";
-
-            // Enhanced type detection
-            if (fileExtension === "wasm" || data.mimeType?.includes("wasm")) {
-              resourceType = "wasm";
-            } else if (
-              fileExtension === "glb" ||
-              fileExtension === "gltf" ||
-              data.mimeType === "model/gltf-binary" ||
-              data.mimeType === "model/gltf+json"
-            ) {
-              resourceType = "glb";
-            } else if (fileExtension === "js" || data.mimeType?.includes("javascript")) {
-              resourceType = "script";
-            } else if (fileExtension === "css" || data.mimeType?.includes("css")) {
-              resourceType = "stylesheet";
-            } else if (
-              ["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(fileExtension) ||
-              data.mimeType?.startsWith("image/")
-            ) {
-              resourceType = "image";
-            }
-
-            requestMap.set(requestId, {
-              url: data.url,
-              method: data.requestMethod || "GET",
-              status: 200,
-              protocol: "http/1.1",
-              domain: url.hostname,
-              size: 0,
-              duration: 0,
-              type: resourceType,
-              priority: data.priority || "medium",
-            });
-          }
-
-          const request = requestMap.get(requestId);
-
-          // Update request properties based on event type
-          if (
-            (event.name === "ResourceSendRequest" || event.name === "ResourceWillSendRequest") &&
-            typeof event.ts === "number"
-          ) {
-            request._sendTs = Math.min(request._sendTs ?? Infinity, event.ts);
-          }
-          if (event.name === "ResourceFinish" && typeof event.ts === "number") {
-            request._finishTs = Math.max(request._finishTs ?? 0, event.ts);
-          }
-
-          if (event.name === "ResourceSendRequest") {
-            request.method = data.requestMethod || request.method;
-            request.priority = data.priority || request.priority;
-          }
-
-          if (event.name === "ResourceReceiveResponse") {
-            request.status = data.statusCode || request.status;
-            request.protocol = data.protocol || request.protocol;
-
-            const responseSize =
-              data.encodedDataLength ||
-              data.decodedBodyLength ||
-              data.transferSize ||
-              data.resourceSize ||
-              data.contentLength ||
-              0;
-
-            if (responseSize > 0) {
-              request.size = Math.max(request.size, responseSize);
-              resourceSizeMap.set(requestId, responseSize);
-            }
-          }
-
-          if (event.name === "ResourceReceivedData") {
-            const chunkSize = data.encodedDataLength || data.dataLength || 0;
-            if (chunkSize > 0) {
-              request.size += chunkSize;
-            }
-          }
-
-          if (event.name === "ResourceFinish") {
-            const finalSize =
-              data.encodedDataLength ||
-              data.decodedBodyLength ||
-              data.transferSize ||
-              resourceSizeMap.get(requestId) ||
-              0;
-
-            if (finalSize > 0) {
-              request.size = Math.max(request.size, finalSize);
-            }
-          }
-
-          // Update duration
-          if (event.dur) {
-            request.duration = Math.max(request.duration, event.dur / 1000);
-          }
-        } catch (e) {
-          console.warn("Invalid URL in trace event:", data.url, e);
-        }
-      }
-    }
-  });
-
-  const extractedRequests: NetworkRequest[] = Array.from(requestMap.values()).map((request: any) => {
-    const { _sendTs, _finishTs, ...rest } = request;
-    if (typeof _sendTs === "number" && Number.isFinite(_sendTs)) {
-      rest.startTime = Math.max(0, (_sendTs - originUs) / 1000);
-      if (typeof _finishTs === "number" && _finishTs > _sendTs) {
-        rest.duration = Math.max(rest.duration, (_finishTs - _sendTs) / 1000);
-      }
-    }
-    return rest;
-  });
-  console.log(`Extracted ${extractedRequests.length} unique network requests`);
-
-  return extractedRequests;
+/** Chrome reports "h2", "h3", "http/1.1"… Normalised so charts and rules see one spelling per protocol. */
+export function normalizeProtocol(raw: string | undefined): string {
+  const p = (raw || "").toLowerCase();
+  if (!p) return "unknown";
+  if (p === "h2" || p === "http/2" || p === "http/2.0") return "http/2";
+  if (p === "h3" || p.startsWith("h3-") || p === "http/3" || p === "quic" || p.startsWith("http/2+quic"))
+    return "http/3";
+  if (p === "http/1.1" || p === "http/1.0") return p;
+  return p;
 }
 
-// ENHANCED WASM MODULE EXTRACTION
-function extractWasmModulesFromTraceEvents(traceEvents: any[]): WasmModule[] {
-  const moduleMap = new Map();
-  const wasmSizeMap = new Map();
+const IMAGE_EXT = new Set(["jpg", "jpeg", "png", "gif", "webp", "avif", "svg", "ico"]);
+const FONT_EXT = new Set(["woff", "woff2", "ttf", "otf", "eot"]);
+const MEDIA_EXT = new Set(["mp4", "webm", "mp3", "ogg", "wav", "m4a", "mov"]);
 
-  console.log("Extracting WASM modules from trace events...");
-
-  // First, collect WASM file sizes from network requests
-  traceEvents.forEach((event) => {
-    const args = event.args || {};
-    const data = args.data || {};
-
-    if (data.url && (data.url.includes(".wasm") || data.mimeType?.includes("wasm"))) {
-      const size = data.encodedDataLength || data.decodedBodyLength || data.transferSize || data.resourceSize || 0;
-      if (size > 0) {
-        wasmSizeMap.set(data.url, size);
-      }
-    }
-  });
-
-  // Then process WASM-specific events
-  traceEvents.forEach((event) => {
-    const args = event.args || {};
-    const data = args.data || {};
-
-    if (
-      event.name?.toLowerCase().includes("wasm") ||
-      event.cat === "wasm" ||
-      event.cat === "v8.wasm" ||
-      event.name === "v8.wasm.compiledModule" ||
-      event.name === "v8.wasm.instantiateModule" ||
-      event.name === "v8.wasm.streamFromResponseCallback" ||
-      event.name === "wasm.compile" ||
-      event.name === "wasm.instantiate" ||
-      event.name === "WebAssembly.compile" ||
-      event.name === "WebAssembly.instantiate"
-    ) {
-      const moduleName =
-        data.url ||
-        data.name ||
-        args.url ||
-        args.filename ||
-        args.scriptName ||
-        `wasm-module-${event.ts || Date.now()}`;
-
-      if (!moduleMap.has(moduleName)) {
-        const fileName = moduleName.split("/").pop() || moduleName;
-        moduleMap.set(moduleName, {
-          name: fileName,
-          size: 0,
-          loadTime: 0,
-          compileTime: 0,
-          instantiateTime: 0,
-          memoryUsage: 0,
-        });
-      }
-
-      const module = moduleMap.get(moduleName);
-      const durationMs = event.dur ? event.dur / 1000 : 0;
-
-      // Extract timing based on event name
-      if (event.name?.toLowerCase().includes("compile") || event.name === "v8.wasm.compiledModule") {
-        module.compileTime = Math.max(module.compileTime, durationMs);
-      } else if (event.name?.toLowerCase().includes("instantiate") || event.name === "v8.wasm.instantiateModule") {
-        module.instantiateTime = Math.max(module.instantiateTime, durationMs);
-      } else if (event.name?.toLowerCase().includes("stream") || event.name?.toLowerCase().includes("load")) {
-        module.loadTime = Math.max(module.loadTime, durationMs);
-      }
-
-      // Extract size from multiple sources
-      let size = 0;
-      if (data.url && wasmSizeMap.has(data.url)) {
-        size = wasmSizeMap.get(data.url);
-      } else {
-        size =
-          data.size ||
-          data.encodedDataLength ||
-          data.decodedBodyLength ||
-          data.transferSize ||
-          data.resourceSize ||
-          args.size ||
-          args.byteLength ||
-          0;
-      }
-
-      if (size > 0) {
-        module.size = Math.max(module.size, size);
-      }
-
-      // Extract memory usage
-      const memoryUsage =
-        data.memoryUsage || data.memory || data.memorySize || args.memoryUsage || args.memory || args.memorySize || 0;
-
-      if (memoryUsage > 0) {
-        module.memoryUsage = Math.max(module.memoryUsage, memoryUsage);
-      }
-    }
-  });
-
-  const extractedModules = Array.from(moduleMap.values()).filter((module) => module.size > 0 || module.compileTime > 0);
-
-  console.log(`Extracted ${extractedModules.length} WASM modules`);
-  return extractedModules;
+/** Resource type from Chrome's resourceType, the MIME type and the file extension, in that order of trust. */
+export function resourceTypeOf(url: string, resourceType?: string, mimeType?: string): string {
+  const ext = (url.split(/[?#]/)[0].split(".").pop() || "").toLowerCase();
+  const mime = (mimeType || "").toLowerCase();
+  if (ext === "wasm" || mime.includes("wasm")) return "wasm";
+  if (ext === "glb" || ext === "gltf" || mime.startsWith("model/")) return "glb";
+  const rt = (resourceType || "").toLowerCase();
+  if (rt === "document") return "document";
+  if (rt === "script" || ext === "js" || ext === "mjs" || mime.includes("javascript")) return "script";
+  if (rt === "stylesheet" || ext === "css" || mime.includes("css")) return "stylesheet";
+  if (rt === "image" || IMAGE_EXT.has(ext) || mime.startsWith("image/")) return "image";
+  if (rt === "font" || FONT_EXT.has(ext) || mime.startsWith("font/")) return "font";
+  if (rt === "media" || MEDIA_EXT.has(ext) || mime.startsWith("video/") || mime.startsWith("audio/")) return "media";
+  if (rt === "fetch" || rt === "xhr" || mime.includes("json")) return "fetch";
+  if (mime.includes("html")) return "document";
+  return rt || "other";
 }
 
-// ENHANCED GLB FILE EXTRACTION
-function extractGLBFilesFromTraceEvents(traceEvents: any[]): GLBFile[] {
-  const fileMap = new Map();
-  const glbSizeMap = new Map();
+interface RequestDraft extends NetworkRequest {
+  sendTs?: number;
+  responseTs?: number;
+  finishTs?: number;
+  resourceType?: string;
+  mimeType?: string;
+  chunkBytes: number;
+}
 
-  console.log("Extracting GLB files from trace events...");
+const NETWORK_EVENTS = new Set([
+  "ResourceWillSendRequest",
+  "ResourceSendRequest",
+  "ResourceReceiveResponse",
+  "ResourceReceivedData",
+  "ResourceFinish",
+]);
 
-  // First, collect GLB file sizes from network requests
-  traceEvents.forEach((event) => {
-    const args = event.args || {};
-    const data = args.data || {};
+/**
+ * One request per requestId, from the Resource* events. Start = first send, duration = send → finish,
+ * size = the largest encoded length reported (or the sum of data chunks when that is all there is).
+ * TTFB comes from the first document request: navigation start → response headers.
+ */
+export function extractNetworkRequests(events: TraceEvent[], window: TraceWindow) {
+  const map = new Map<string, RequestDraft>();
+  for (const e of events) {
+    if (!e.name || !NETWORK_EVENTS.has(e.name)) continue;
+    const data = eventData(e);
+    const id = str(data.requestId) ?? (e.id !== undefined ? String(e.id) : undefined);
+    let draft = id ? map.get(id) : undefined;
+    const url = str(data.url);
 
-    if (
-      data.url &&
-      (data.url.includes(".glb") ||
-        data.url.includes(".gltf") ||
-        data.mimeType === "model/gltf-binary" ||
-        data.mimeType === "model/gltf+json")
-    ) {
-      const size = data.encodedDataLength || data.decodedBodyLength || data.transferSize || data.resourceSize || 0;
-      if (size > 0) {
-        glbSizeMap.set(data.url, size);
+    if (!draft) {
+      if (!id || !url || url.startsWith("data:") || url.startsWith("blob:")) continue;
+      let domain = "";
+      try {
+        domain = new URL(url).hostname;
+      } catch {
+        continue;
+      }
+      draft = {
+        url,
+        method: "GET",
+        status: 0,
+        protocol: "unknown",
+        domain,
+        size: 0,
+        duration: 0,
+        type: "other",
+        priority: "",
+        chunkBytes: 0,
+      };
+      map.set(id, draft);
+    }
+
+    const ts = typeof e.ts === "number" ? e.ts : undefined;
+    switch (e.name) {
+      case "ResourceWillSendRequest":
+      case "ResourceSendRequest":
+        if (ts !== undefined) draft.sendTs = Math.min(draft.sendTs ?? Infinity, ts);
+        draft.method = str(data.requestMethod) ?? draft.method;
+        draft.priority = str(data.priority) ?? draft.priority;
+        draft.resourceType = str(data.resourceType) ?? draft.resourceType;
+        draft.renderBlocking = str(data.renderBlocking) ?? draft.renderBlocking;
+        break;
+      case "ResourceReceiveResponse":
+        if (ts !== undefined && draft.responseTs === undefined) draft.responseTs = ts;
+        draft.status = num(data.statusCode) || draft.status;
+        if (str(data.protocol)) draft.protocol = normalizeProtocol(str(data.protocol));
+        draft.mimeType = str(data.mimeType) ?? draft.mimeType;
+        draft.size = Math.max(draft.size, num(data.encodedDataLength));
+        break;
+      case "ResourceReceivedData":
+        draft.chunkBytes += num(data.encodedDataLength) || num(data.dataLength);
+        break;
+      case "ResourceFinish":
+        if (ts !== undefined) draft.finishTs = Math.max(draft.finishTs ?? 0, ts);
+        draft.size = Math.max(draft.size, num(data.encodedDataLength));
+        if (data.didFail === true) draft.failed = true;
+        break;
+    }
+    if (e.dur) draft.duration = Math.max(draft.duration, e.dur / 1000);
+  }
+
+  let ttfbMs: number | null = null;
+  let firstDocumentSend = Infinity;
+  const requests: NetworkRequest[] = [];
+  for (const d of map.values()) {
+    const { sendTs, responseTs, finishTs, resourceType, mimeType, chunkBytes, ...request } = d;
+    request.type = resourceTypeOf(request.url, resourceType, mimeType);
+    if (request.size === 0) request.size = chunkBytes;
+    if (sendTs !== undefined && Number.isFinite(sendTs)) {
+      request.startTime = Math.max(0, (sendTs - window.originUs) / 1000);
+      if (finishTs !== undefined && finishTs > sendTs) {
+        request.duration = Math.max(request.duration, (finishTs - sendTs) / 1000);
+      }
+      if (request.type === "document" && responseTs !== undefined && sendTs < firstDocumentSend) {
+        firstDocumentSend = sendTs;
+        ttfbMs = Math.max(0, (responseTs - window.originUs) / 1000);
       }
     }
-  });
+    requests.push(request);
+  }
+  requests.sort((a, b) => (a.startTime ?? 0) - (b.startTime ?? 0));
+  return { requests, ttfbMs };
+}
 
-  // Then process GLB/GLTF-specific events
-  traceEvents.forEach((event) => {
-    const args = event.args || {};
-    const data = args.data || {};
+const WASM_EVENT = /wasm|webassembly/i;
 
-    if (
-      (data.url &&
-        (data.url.includes(".glb") ||
-          data.url.includes(".gltf") ||
-          data.mimeType === "model/gltf-binary" ||
-          data.mimeType === "model/gltf+json")) ||
-      event.name?.toLowerCase().includes("gltf") ||
-      event.name?.toLowerCase().includes("glb") ||
-      (event.cat === "loading" && data.mimeType?.includes("model/"))
-    ) {
-      const fileName = data.url ? data.url.split("/").pop() : `model-${event.ts || Date.now()}`;
-
-      if (!fileMap.has(fileName)) {
-        fileMap.set(fileName, {
-          name: fileName,
-          size: 0,
-          loadTime: 0,
-          vertices: 0,
-          textures: 0,
-          materials: 0,
-        });
-      }
-
-      const file = fileMap.get(fileName);
-
-      // Update load time
-      if (event.dur) {
-        file.loadTime = Math.max(file.loadTime, event.dur / 1000);
-      }
-
-      // Extract size from multiple sources
-      let size = 0;
-      if (data.url && glbSizeMap.has(data.url)) {
-        size = glbSizeMap.get(data.url);
-      } else {
-        size =
-          data.encodedDataLength ||
-          data.decodedBodyLength ||
-          data.transferSize ||
-          data.resourceSize ||
-          data.size ||
-          args.size ||
-          0;
-      }
-
-      if (size > 0) {
-        file.size = Math.max(file.size, size);
-      }
-
-      // Extract 3D model specific data if available
-      if (data.vertices || args.vertices) {
-        file.vertices = Math.max(file.vertices, data.vertices || args.vertices);
-      }
-      if (data.textures || args.textures) {
-        file.textures = Math.max(file.textures, data.textures || args.textures);
-      }
-      if (data.materials || args.materials) {
-        file.materials = Math.max(file.materials, data.materials || args.materials);
-      }
-
-      // Estimate complexity metrics if not available
-      if (file.vertices === 0 && file.size > 0) {
-        file.vertices = Math.floor((file.size / 1024 / 1024) * 10000);
-      }
-      if (file.textures === 0 && file.size > 0) {
-        file.textures = Math.max(1, Math.floor(file.size / (1024 * 1024)));
-      }
-      if (file.materials === 0 && file.textures > 0) {
-        file.materials = Math.max(1, Math.floor(file.textures / 2));
-      }
+/** WASM modules from V8's wasm events, joined with their network request for size and download time. */
+export function extractWasmModules(events: TraceEvent[], requests: NetworkRequest[]): WasmModule[] {
+  const byUrl = new Map(requests.filter((r) => r.type === "wasm").map((r) => [r.url, r]));
+  const modules = new Map<string, WasmModule>();
+  const get = (key: string, url?: string) => {
+    let m = modules.get(key);
+    if (!m) {
+      const req = url ? byUrl.get(url) : undefined;
+      m = {
+        name: fileName(key),
+        url,
+        size: req?.size ?? 0,
+        loadTime: req?.duration ?? 0,
+        compileTime: 0,
+        instantiateTime: 0,
+        memoryUsage: 0,
+      };
+      modules.set(key, m);
     }
-  });
+    return m;
+  };
 
-  const extractedFiles = Array.from(fileMap.values()).filter((file) => file.size > 0);
-  console.log(`Extracted ${extractedFiles.length} GLB/GLTF files`);
+  for (const e of events) {
+    const name = e.name || "";
+    if (!WASM_EVENT.test(name) && !WASM_EVENT.test(e.cat || "")) continue;
+    const data = eventData(e);
+    const url = str(data.url) ?? str(e.args?.url);
+    const key = url ?? str(data.name) ?? str(e.args?.name);
+    if (!key) continue;
+    const m = get(key, url);
+    const ms = e.dur ? e.dur / 1000 : 0;
+    const lower = name.toLowerCase();
+    if (lower.includes("compile")) m.compileTime = Math.max(m.compileTime, ms);
+    else if (lower.includes("instantiate")) m.instantiateTime = Math.max(m.instantiateTime, ms);
+    else if (lower.includes("stream")) m.loadTime = Math.max(m.loadTime, ms);
+    m.size = Math.max(m.size, num(data.size), num(e.args?.size), num(e.args?.byteLength));
+    m.memoryUsage = Math.max(m.memoryUsage, num(data.memoryUsage), num(e.args?.memoryUsage));
+  }
 
-  return extractedFiles;
+  // Downloaded .wasm files that never compiled in the recording still count as modules.
+  for (const url of byUrl.keys()) if (![...modules.values()].some((m) => m.url === url)) get(url, url);
+  return [...modules.values()].filter((m) => m.size > 0 || m.compileTime > 0);
+}
+
+/** GLB / glTF models: one per model request. Geometry counts only when an instrumented loader traced them. */
+export function extractGlbFiles(events: TraceEvent[], requests: NetworkRequest[]): GLBFile[] {
+  const files = new Map<string, GLBFile>();
+  for (const r of requests) {
+    if (r.type !== "glb") continue;
+    files.set(r.url, {
+      name: fileName(r.url),
+      url: r.url,
+      size: r.size,
+      loadTime: r.duration,
+      vertices: 0,
+      textures: 0,
+      materials: 0,
+    });
+  }
+  for (const e of events) {
+    const url = str(eventData(e).url) ?? str(e.args?.url);
+    const file = url ? files.get(url) : undefined;
+    if (!file) continue;
+    const data = eventData(e);
+    file.vertices = Math.max(file.vertices, num(data.vertices), num(e.args?.vertices));
+    file.textures = Math.max(file.textures, num(data.textures), num(e.args?.textures));
+    file.materials = Math.max(file.materials, num(data.materials), num(e.args?.materials));
+  }
+  return [...files.values()].filter((f) => f.size > 0);
+}
+
+function fileName(urlOrName: string) {
+  const path = urlOrName.split(/[?#]/)[0];
+  return path.split("/").filter(Boolean).pop() || urlOrName;
 }
 
 export function generateDomainInfoFromRealRequests(requests: NetworkRequest[]): DomainInfo[] {
-  const domainMap = new Map();
-
-  requests.forEach((request) => {
-    if (!domainMap.has(request.domain)) {
-      domainMap.set(request.domain, {
-        domain: request.domain,
-        requests: 0,
-        totalSize: 0,
-        totalResponseTime: 0,
-        protocols: new Set(),
-      });
-    }
-
-    const domain = domainMap.get(request.domain);
-    domain.requests++;
-    domain.totalSize += request.size;
-    domain.totalResponseTime += request.duration;
-    domain.protocols.add(request.protocol);
-  });
-
-  // Calculate average response times and convert protocols set to array
-  return Array.from(domainMap.values()).map((domain) => ({
-    domain: domain.domain,
-    requests: domain.requests,
-    totalSize: domain.totalSize,
-    avgResponseTime: domain.requests > 0 ? Math.round(domain.totalResponseTime / domain.requests) : 0,
-    protocols: Array.from(domain.protocols),
+  const map = new Map<string, { requests: number; size: number; time: number; protocols: Set<string> }>();
+  for (const r of requests) {
+    const d = map.get(r.domain) ?? { requests: 0, size: 0, time: 0, protocols: new Set<string>() };
+    d.requests++;
+    d.size += r.size;
+    d.time += r.duration;
+    d.protocols.add(r.protocol);
+    map.set(r.domain, d);
+  }
+  return [...map.entries()].map(([domain, d]) => ({
+    domain,
+    requests: d.requests,
+    totalSize: d.size,
+    avgResponseTime: Math.round(d.time / d.requests),
+    protocols: [...d.protocols],
   }));
 }
 
 export function generateProtocolInfoFromRealRequests(requests: NetworkRequest[]): ProtocolInfo[] {
-  const protocolMap = new Map();
-
-  requests.forEach((request) => {
-    if (!protocolMap.has(request.protocol)) {
-      protocolMap.set(request.protocol, {
-        protocol: request.protocol,
-        requests: 0,
-        totalSize: 0,
-        totalLatency: 0,
-        domains: new Set(),
-      });
-    }
-
-    const protocol = protocolMap.get(request.protocol);
-    protocol.requests++;
-    protocol.totalSize += request.size;
-    protocol.totalLatency += request.duration;
-    protocol.domains.add(request.domain);
-  });
-
-  // Calculate average latencies and convert domains set to array
-  return Array.from(protocolMap.values()).map((protocol) => ({
-    protocol: protocol.protocol,
-    requests: protocol.requests,
-    totalSize: protocol.totalSize,
-    avgLatency: protocol.requests > 0 ? Math.round(protocol.totalLatency / protocol.requests) : 0,
-    domains: Array.from(protocol.domains),
+  const map = new Map<string, { requests: number; size: number; time: number; domains: Set<string> }>();
+  for (const r of requests) {
+    const p = map.get(r.protocol) ?? { requests: 0, size: 0, time: 0, domains: new Set<string>() };
+    p.requests++;
+    p.size += r.size;
+    p.time += r.duration;
+    p.domains.add(r.domain);
+    map.set(r.protocol, p);
+  }
+  return [...map.entries()].map(([protocol, p]) => ({
+    protocol,
+    requests: p.requests,
+    totalSize: p.size,
+    avgLatency: Math.round(p.time / p.requests),
+    domains: [...p.domains],
   }));
 }

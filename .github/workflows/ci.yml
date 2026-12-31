@@ -35,12 +35,9 @@ jobs:
       - run: yarn build
 
   quality:
-    # Existing code still has lint and type errors (see CONTRIBUTING.md, "Known debt").
-    # This job reports them without blocking. Remove continue-on-error once both are clean.
-    name: Lint and type-check (non-blocking)
+    name: Lint, type-check and test
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,3 +52,6 @@ jobs:
       - name: Type-check
         if: ${{ !cancelled() }}
         run: yarn type-check
+      - name: Test
+        if: ${{ !cancelled() }}
+        run: yarn test --ci

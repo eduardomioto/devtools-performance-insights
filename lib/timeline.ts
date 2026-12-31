@@ -7,7 +7,17 @@ export interface TraceEvent {
   ph?: string;
   ts?: number;
   dur?: number;
+  pid?: number;
+  tid?: number;
+  id?: string | number;
+  id2?: { local?: string; global?: string };
   args?: Record<string, unknown>;
+}
+
+/** `args.data` of a trace event, or an empty object. */
+export function eventData(e: TraceEvent): Record<string, unknown> {
+  const data = e.args?.data;
+  return data && typeof data === "object" ? (data as Record<string, unknown>) : {};
 }
 
 export interface TraceWindow {

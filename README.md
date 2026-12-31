@@ -24,19 +24,21 @@ Drop a Chrome DevTools performance profile and see which request, WebAssembly mo
 The DevTools Performance panel records everything, but it does not tell you what to fix first. PerfAnalyzer reads the exported profile and answers three questions:
 
 1. **How bad is it?** A 0–100 score built from documented rules ([scoring](https://www.perfinsights.link/scoring)).
-2. **What is the cause?** Slow requests, heavy WASM compilation, oversized GLB models, HTTP/1.1 bottlenecks and domain sprawl, ranked by impact.
-3. **What do I change?** Concrete recommendations with code examples.
+2. **What is the cause?** Web Vitals measured from the trace, with the long tasks, layout shifts, interactions and requests behind them, ranked by severity.
+3. **What do I change?** One fix per finding, with the numbers from your profile and a code example.
 
 **Your profile never leaves your browser.** The file is parsed client-side. There is no upload, no server-side storage and no database.
 
 ## Features
 
-- **Profile parsing**: Chrome DevTools trace events, network requests, timings and main-thread activity.
+- **Web Vitals**: LCP, INP, CLS, FCP, TTFB and Total Blocking Time, measured from the trace and rated against web.dev and Lighthouse thresholds.
+- **Profile parsing**: `.json` and `.json.gz` traces up to 300 MB, parsed in a Web Worker so the page stays responsive.
 - **WebAssembly**: compile, instantiate and load time per module.
 - **3D models**: GLB/GLTF weight and loading cost.
 - **Protocols**: HTTP/1.1, HTTP/2 and HTTP/3 side by side.
 - **Domains**: requests and latency per origin.
-- **Issues and recommendations**: grouped by severity, each with a suggested fix.
+- **Issues and fixes**: only the findings your profile supports, each with its evidence, and passed checks listed too.
+- **Export**: copy or download the report as Markdown (for a PR or issue) or JSON.
 - **Learn the metrics**: [14 articles](https://www.perfinsights.link/articles) on LCP, INP, CLS, TTFB, TBT, long tasks, WASM, GLB and more, with official thresholds.
 - **Sample profile**: try every view without recording anything.
 
@@ -62,6 +64,7 @@ Open http://localhost:3000, then load the sample or drop a profile exported from
 | `yarn start`        | Serve the production build                 |
 | `yarn lint`         | ESLint (flat config, `eslint-config-next`) |
 | `yarn type-check`   | TypeScript without emitting                |
+| `yarn test`         | Jest unit tests for the analysis code      |
 | `yarn format:check` | Prettier check for `.ts`/`.tsx`            |
 | `yarn format:write` | Prettier fix for `.ts`/`.tsx`              |
 

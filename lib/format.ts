@@ -71,3 +71,25 @@ export function tickAlignClass(fraction: number): string {
   if (fraction >= 0.97) return "-translate-x-full";
   return "-translate-x-1/2";
 }
+
+const PROTOCOL_ORDER = ["http/1.0", "http/1.1", "http/2", "http/3"];
+const PROTOCOL_LABEL: Record<string, string> = {
+  "http/1.0": "HTTP/1.0",
+  "http/1.1": "HTTP/1.1",
+  "http/2": "HTTP/2",
+  "http/3": "HTTP/3",
+  unknown: "Unknown",
+};
+
+/** Display name for a normalised protocol ("http/2" → "HTTP/2"). */
+export function protocolLabel(p: string): string {
+  return PROTOCOL_LABEL[p.toLowerCase()] ?? p.toUpperCase();
+}
+
+/** Sort key: protocol versions in order, anything else (unknown, data, blob) after them. */
+export function protocolRank(p: string): number {
+  const i = PROTOCOL_ORDER.indexOf(p.toLowerCase());
+  return i === -1 ? PROTOCOL_ORDER.length : i;
+}
+
+export const isKnownProtocol = (p: string) => PROTOCOL_ORDER.includes(p.toLowerCase());

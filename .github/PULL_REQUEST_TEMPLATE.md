@@ -30,8 +30,8 @@ Closes #
 ## Checklist
 
 - [ ] The PR targets `feature`.
-- [ ] `yarn format:check` and `yarn build` pass.
-- [ ] No new `yarn lint` or `yarn type-check` errors.
+- [ ] `yarn format:check`, `yarn lint`, `yarn type-check`, `yarn test` and `yarn build` pass.
+- [ ] Analysis changes in `lib/` come with a test.
 - [ ] Docs, articles or the scoring page are updated if behaviour changed.
 - [ ] `CHANGELOG.md` has an entry under `[Unreleased]` (if users will notice the change).
 - [ ] Profile contents still never leave the browser.

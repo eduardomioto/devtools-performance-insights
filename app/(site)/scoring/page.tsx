@@ -3,32 +3,22 @@ import { ArrowRight } from "lucide-react";
 import { PageIntro } from "@/components/page-intro";
 import { JsonLd } from "@/components/json-ld";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
+import { SCORE_RULES, type ScoreCategory } from "@/lib/performance-utils";
+import { CRITICAL_RULES } from "@/lib/diagnostics";
 
 export const metadata = pageMetadata({
   title: "How the performance score works",
   description:
-    "The rules behind the PerfAnalyzer performance score and critical issue count: WASM compile time, GLB size, request count and slow requests.",
+    "The rules behind the PerfAnalyzer score: Web Vitals measured from the trace, slow and failed requests, WASM compile time and 3D model size, each capped.",
   path: "/scoring",
 });
 
-// Mirrors lib/performance-utils.ts. Update both together.
-const penalties = [
-  { rule: "WASM module compiles for more than 100 ms", points: "−5 per module", article: "wasm-compile-time" },
-  { rule: "GLB model larger than 1 MB", points: "−10 per model", article: "glb-model-weight" },
-  { rule: "More than 100 network requests", points: "−15 once", article: "network-requests" },
-  { rule: "Request that takes longer than 1 s", points: "−2 per request", article: "network-requests" },
-];
-
-const critical = [
-  { rule: "WASM module compiles for more than 100 ms", article: "wasm-compile-time" },
-  { rule: "GLB model larger than 20 MB", article: "glb-model-weight" },
-  { rule: "Request that takes longer than 2 s", article: "network-requests" },
-  { rule: "More than 200 network requests in the profile", article: "network-requests" },
-];
+const categories: ScoreCategory[] = ["Web Vitals", "Network", "WebAssembly", "3D models"];
+const totalMax = SCORE_RULES.reduce((s, r) => s + r.max, 0);
 
 const bands = [
   { range: "90–100", label: "Good", tone: "text-positive", bar: "bg-positive/80", width: "10%" },
-  { range: "50–89", label: "Needs work", tone: "text-warning", bar: "bg-warning/70", width: "40%" },
+  { range: "50–89", label: "Needs improvement", tone: "text-warning", bar: "bg-warning/70", width: "40%" },
   { range: "0–49", label: "Poor", tone: "text-destructive", bar: "bg-destructive/70", width: "50%" },
 ];
 
@@ -44,7 +34,7 @@ export default function ScoringPage() {
       <PageIntro
         eyebrow="Reference · Score rules"
         title="How the performance score works"
-        lead="Every profile starts at 100 points. Each rule below takes points away, and the score never goes below 0. The same rules decide what counts as a critical issue."
+        lead="Every profile starts at 100 points. Each rule below takes points away, up to its own limit, so one bad area cannot hide the rest. Metrics the recording cannot measure cost nothing."
       />
 
       <section className="mb-16 rounded-2xl border bg-card p-6" aria-labelledby="bands">
@@ -67,14 +57,43 @@ export default function ScoringPage() {
       </section>
 
       <div className="grid gap-12 lg:grid-cols-2">
-        <RuleTable title="Penalties" caption="Points taken from 100" rows={penalties} />
-        <RuleTable title="Critical issues" caption="Each one adds to the critical issue count" rows={critical} />
+        {categories.map((category) => {
+          const rules = SCORE_RULES.filter((r) => r.category === category);
+          const max = rules.reduce((s, r) => s + r.max, 0);
+          return (
+            <RuleTable
+              key={category}
+              title={category}
+              caption={`up to ${max} points`}
+              rows={rules.map((r) => ({
+                rule: r.rule,
+                points: `−${r.max} max`,
+                article: r.article ?? "network-requests",
+              }))}
+            />
+          );
+        })}
       </div>
 
-      <p className="mt-12 max-w-2xl text-sm leading-6 text-muted-foreground">
-        The score is a quick summary of the resources PerfAnalyzer analyzes. It is not a Lighthouse score and does not
-        include Core Web Vitals, which come from real users. Read the articles to see how each metric is measured.
-      </p>
+      <div className="mt-12 grid gap-12 lg:grid-cols-2">
+        <RuleTable title="Critical issues" caption="Shown first, in red, on the Issues tab" rows={CRITICAL_RULES} />
+        <section aria-label="Notes" className="space-y-4 text-sm leading-6 text-muted-foreground">
+          <h2 className="border-b pb-3 text-[15px] font-medium text-foreground">Notes</h2>
+          <p>
+            The limits add up to {totalMax} points, so a score of 0 needs problems in every area at once. Web Vitals
+            carry the most weight because they are what users feel.
+          </p>
+          <p>
+            Web Vitals come from this one recording (lab data). Real users on other devices and networks will see
+            different numbers; use field data such as the Chrome UX Report to confirm. TBT counts long tasks from the
+            first paint to the end of the recording.
+          </p>
+          <p>
+            The rules live in <code className="text-neutral-300">lib/performance-utils.ts</code>, and this page is
+            rendered from them, so the two cannot disagree.
+          </p>
+        </section>
+      </div>
 
       <Link
         href="/"

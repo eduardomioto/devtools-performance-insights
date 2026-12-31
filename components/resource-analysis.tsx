@@ -136,7 +136,7 @@ export default function ResourceAnalysis({ data }: { data: ComplexPerformanceDat
       {wasm.length > 0 && (
         <ChartCard
           title="WebAssembly modules"
-          description={`Sorted by compile time. Modules compiling for more than ${SLOW_COMPILE_MS} ms are flagged; they cost the score 5 points each.`}
+          description={`Sorted by compile time. Modules compiling for more than ${SLOW_COMPILE_MS} ms are flagged: 1 point off the score each, 2 above 200 ms.`}
         >
           <DataTable
             caption="WebAssembly modules"
@@ -157,7 +157,7 @@ export default function ResourceAnalysis({ data }: { data: ComplexPerformanceDat
               formatMs(m.loadTime),
               formatMs(m.compileTime),
               formatMs(m.instantiateTime),
-              formatBytes(m.memoryUsage),
+              m.memoryUsage ? formatBytes(m.memoryUsage) : "–",
             ])}
           />
         </ChartCard>
@@ -166,7 +166,7 @@ export default function ResourceAnalysis({ data }: { data: ComplexPerformanceDat
       {glb.length > 0 && (
         <ChartCard
           title="3D models"
-          description="Sorted by size. Files over 20 MB are flagged as critical; every file over 1 MB costs the score 10 points."
+          description="Sorted by size. Files over 20 MB are flagged as critical. Each file over 1 MB takes 1 point off the score, 3 over 20 MB. Geometry counts appear only when the loader traced them."
         >
           <div className="max-h-[480px] overflow-y-auto">
             <DataTable
@@ -186,9 +186,9 @@ export default function ResourceAnalysis({ data }: { data: ComplexPerformanceDat
                 </span>,
                 formatBytes(f.size),
                 formatMs(f.loadTime),
-                formatCount(f.vertices),
-                formatCount(f.textures),
-                formatCount(f.materials),
+                f.vertices ? formatCount(f.vertices) : "–",
+                f.textures ? formatCount(f.textures) : "–",
+                f.materials ? formatCount(f.materials) : "–",
               ])}
             />
           </div>

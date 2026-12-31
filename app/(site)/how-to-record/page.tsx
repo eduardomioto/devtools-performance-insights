@@ -46,7 +46,7 @@ const steps: { title: string; body: React.ReactNode; plain?: string }[] = [
   },
   {
     title: "Export the profile",
-    body: "Use the download button in the Performance panel toolbar to save the trace. Depending on the Chrome version the file may be saved compressed as .json.gz, so decompress it to .json first.",
+    body: "Use the download button in the Performance panel toolbar to save the trace. Depending on the Chrome version the file is saved as .json or compressed as .json.gz; both can be dropped in as they are.",
   },
   {
     title: "Drop it into PerfAnalyzer",
