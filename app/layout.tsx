@@ -6,7 +6,6 @@ import "./globals.css";
 import { siteName, siteUrl } from "@/lib/site";
 import { siteDescription, organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/json-ld";
-import { ThemeProvider } from "@/components/theme-provider";
 import { GoogleAnalytics } from "@next/third-parties/google";
 
 export const metadata: Metadata = {
@@ -42,15 +41,16 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const gaId =
+  process.env.NEXT_PUBLIC_GA_ID?.trim() || (process.env.VERCEL_ENV === "production" ? "G-52SXW0J1BJ" : undefined);
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark">
       <body className={`${GeistSans.variable} ${GeistMono.variable} font-sans`}>
         <JsonLd data={[organizationJsonLd, websiteJsonLd]} />
-        <GoogleAnalytics gaId="G-52SXW0J1BJ" />
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          {children}
-        </ThemeProvider>
+        {gaId ? <GoogleAnalytics gaId={gaId} /> : null}
+        {children}
       </body>
     </html>
   );

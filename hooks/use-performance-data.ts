@@ -142,6 +142,76 @@ export function usePerformanceData() {
     });
   }, []);
 
+  const analyzePair = useCallback((beforeFile: File | "sample", afterFile: File) => {
+    setError(null);
+    setCompareError(null);
+    setCompareData(null);
+
+    if (beforeFile === "sample") {
+      setPerformanceData(generateComplexSampleData());
+      setIsComparing(true);
+      setCompareProgress(0);
+      setComparePhase("reading");
+      runInWorker(afterFile, compareWorkerRef, {
+        onProgress: (phase, progress) => {
+          setComparePhase(phase);
+          setCompareProgress(progress);
+        },
+        onDone: (data) => {
+          setCompareData(data);
+          setIsComparing(false);
+          setComparePhase(null);
+          setCompareProgress(0);
+        },
+        onError: (message) => {
+          setCompareError(message);
+          setIsComparing(false);
+          setComparePhase(null);
+          setCompareProgress(0);
+        },
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    setUploadProgress(0);
+    setUploadPhase("reading");
+    runInWorker(beforeFile, workerRef, {
+      onProgress: (phase, progress) => {
+        setUploadPhase(phase);
+        setUploadProgress(Math.round(progress * 0.5));
+      },
+      onDone: (firstData) => {
+        runInWorker(afterFile, compareWorkerRef, {
+          onProgress: (phase, progress) => {
+            setUploadPhase(phase);
+            setUploadProgress(50 + Math.round(progress * 0.5));
+          },
+          onDone: (secondData) => {
+            setPerformanceData(firstData);
+            setCompareData(secondData);
+            setError(null);
+            setIsLoading(false);
+            setUploadPhase(null);
+            setUploadProgress(0);
+          },
+          onError: (message) => {
+            setError(`After profile: ${message}`);
+            setIsLoading(false);
+            setUploadPhase(null);
+            setUploadProgress(0);
+          },
+        });
+      },
+      onError: (message) => {
+        setError(`Before profile: ${message}`);
+        setIsLoading(false);
+        setUploadPhase(null);
+        setUploadProgress(0);
+      },
+    });
+  }, []);
+
   const swapCompare = useCallback(() => {
     if (!performanceData || !compareData) return;
     setPerformanceData(compareData);
@@ -207,6 +277,7 @@ export function usePerformanceData() {
     compareProgress,
     comparePhase,
     analyzeFile,
+    analyzePair,
     compareWithFile,
     swapCompare,
     clearCompare,

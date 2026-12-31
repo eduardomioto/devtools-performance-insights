@@ -113,17 +113,40 @@ function vitalIssues(data: ComplexPerformanceData, issues: Issue[], passed: Pass
 
     if (key === "LCP") {
       const req = lcpElement?.url ? data.networkRequests.find((r) => r.url === lcpElement.url) : undefined;
+      const bp = data.vitals.lcpBreakdown;
       const rows: string[][] = [];
       if (lcpElement?.type) rows.push(["Element", lcpElement.type === "image" ? "Image" : "Text block"]);
       if (lcpElement?.url) rows.push(["Resource", name(lcpElement.url)]);
-      if (req?.startTime !== undefined) rows.push(["Request started", formatMs(req.startTime)]);
-      if (req) rows.push(["Download took", formatMs(req.duration)], ["Size", formatBytes(req.size)]);
+      if (bp) {
+        rows.push(["TTFB", formatMs(bp.ttfbMs)]);
+        if (bp.kind === "image") {
+          rows.push(["Resource load delay", formatMs(bp.loadDelayMs)]);
+          rows.push(["Resource load duration", formatMs(bp.loadDurationMs)]);
+        }
+        rows.push(["Element render delay", formatMs(bp.renderDelayMs)]);
+      } else {
+        if (req?.startTime !== undefined) rows.push(["Request started", formatMs(req.startTime)]);
+        if (req) rows.push(["Download took", formatMs(req.duration)]);
+      }
+      if (req) rows.push(["Size", formatBytes(req.size)]);
+
+      const bottleneck = bp
+        ? [
+            { label: "TTFB", ms: bp.ttfbMs },
+            { label: "resource load delay", ms: bp.loadDelayMs },
+            { label: "resource load duration", ms: bp.loadDurationMs },
+            { label: "element render delay", ms: bp.renderDelayMs },
+          ].sort((a, b) => b.ms - a.ms)[0]
+        : null;
+
       issues.push({
         ...base,
         summary: `The largest element painted at ${value}. ${target}`,
-        impact: req
-          ? `The LCP resource started at ${formatMs(req.startTime ?? 0)} and took ${formatMs(req.duration)} to download.`
-          : undefined,
+        impact: bottleneck
+          ? `The biggest part of LCP is ${bottleneck.label} (${formatMs(bottleneck.ms)}, ${formatPercent(bottleneck.ms / Math.max(v.value, 1))}).`
+          : req
+            ? `The LCP resource started at ${formatMs(req.startTime ?? 0)} and took ${formatMs(req.duration)} to download.`
+            : undefined,
         evidence: rows.length ? { columns: ["LCP element", ""], rows } : undefined,
         fix: {
           title: req ? "Load the LCP resource earlier and make it smaller" : "Paint the largest element sooner",
@@ -482,6 +505,41 @@ function networkIssues(data: ComplexPerformanceData, issues: Issue[], passed: Pa
       },
       article: "time-to-first-byte",
     });
+  }
+
+  // Heavy third-party footprint
+  const { primaryDomain, thirdParty, topThirdParties } = data.partyBreakdown;
+  if (primaryDomain && topThirdParties.length > 0) {
+    const heavyThirdBytes = thirdParty.bytes > MB && thirdParty.bytes / Math.max(totalBytes, 1) > 0.5;
+    const heavyThirdCpu = thirdParty.cpuMs > 250;
+    if (heavyThirdBytes || heavyThirdCpu) {
+      issues.push({
+        id: "third-party",
+        severity: thirdParty.cpuMs > 500 ? "warning" : "info",
+        category: "Network",
+        title: `Third-party origins used ${formatBytes(thirdParty.bytes)}${thirdParty.cpuMs >= 50 ? ` and ${formatMs(thirdParty.cpuMs)} of main-thread time` : ""}`,
+        summary: `${plural(thirdParty.domains, "third-party domain")} made ${plural(thirdParty.requests, "request")} (${formatPercent(thirdParty.bytes / Math.max(totalBytes, 1))} of all bytes) outside ${primaryDomain}.`,
+        evidence: {
+          columns: ["Third-party domain", "Requests", "Bytes", "Main thread"],
+          numeric: [1, 2, 3],
+          ...top(topThirdParties, (d) => [
+            d.domain,
+            formatCount(d.requests),
+            formatBytes(d.bytes),
+            d.cpuMs >= 1 ? formatMs(d.cpuMs) : "–",
+          ]),
+        },
+        fix: {
+          title: "Defer, facade or remove heavy third-party scripts",
+          steps: [
+            "Load analytics, chat widgets and embeds after the first screen or on interaction",
+            "Remove tags and pixels that are no longer used",
+            "Self-host static libraries and fonts instead of pulling them from third-party CDNs",
+          ],
+        },
+        article: "total-blocking-time",
+      });
+    }
   }
 }
 

@@ -2,13 +2,20 @@ import { analyzeProfile } from "@/lib/data-processing";
 import { buildComparisonMarkdown, compareProfiles, formatVitalDelta } from "@/lib/compare";
 import { generateComplexSampleData } from "@/lib/sample-data";
 import {
+  buildCompareShareUrl,
+  buildSharedComparison,
   buildSharedReport,
   buildShareUrl,
+  COMPARE_PREFIX_COMPRESSED,
+  decodeSharedComparison,
   decodeSharedReport,
+  encodeSharedComparison,
   encodeSharedReport,
+  isSharedComparisonHash,
   isSharedHash,
   SHARE_PREFIX_COMPRESSED,
   SHARE_PREFIX_PLAIN,
+  sharedComparisonToProfileComparison,
   sharedReportToWebVitals,
 } from "@/lib/share";
 import { mainThreadName, ms, nav, request, runTask } from "./helpers";
@@ -186,5 +193,27 @@ describe("client-side shareable links", () => {
     const sanitized = await decodeSharedReport(`#${SHARE_PREFIX_PLAIN}${encodedBadArticle}`);
     expect(sanitized).not.toBeNull();
     expect(sanitized!.issues[0].article).toBeUndefined();
+  });
+
+  it("encodes, decodes and rehydrates shareable comparison links (#c1z=)", async () => {
+    const cmp = compareProfiles(slowTrace(), fastTrace());
+    const hash = await encodeSharedComparison(buildSharedComparison(cmp));
+
+    expect(isSharedComparisonHash(hash)).toBe(true);
+    expect(isSharedHash(hash)).toBe(true);
+    expect(hash.startsWith(`#${COMPARE_PREFIX_COMPRESSED}`)).toBe(true);
+    expect(hash.length).toBeLessThan(1500);
+
+    const decoded = await decodeSharedComparison(hash);
+    expect(decoded).not.toBeNull();
+    const rehydrated = sharedComparisonToProfileComparison(decoded!);
+    expect(rehydrated.score.before).toBe(cmp.score.before);
+    expect(rehydrated.score.after).toBe(cmp.score.after);
+    expect(rehydrated.score.delta).toBe(cmp.score.delta);
+    expect(rehydrated.issues.resolved.length).toBe(cmp.issues.resolved.length);
+
+    const fullUrl = await buildCompareShareUrl(cmp, "https://www.perfinsights.link/#old");
+    expect(fullUrl.startsWith("https://www.perfinsights.link/#c1z=")).toBe(true);
+    expect(await decodeSharedComparison(`#${COMPARE_PREFIX_COMPRESSED}broken!!!`)).toBeNull();
   });
 });

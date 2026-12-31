@@ -14,6 +14,8 @@ export interface ComplexPerformanceData {
   glbFiles: GLBFile[];
   domains: DomainInfo[];
   protocols: ProtocolInfo[];
+  scriptAttribution: ScriptAttribution[];
+  partyBreakdown: PartyBreakdown;
 }
 
 export interface ProfileSource {
@@ -45,6 +47,41 @@ export interface NetworkRequest {
   failed?: boolean;
   /** Chrome's render-blocking status, e.g. "blocking", when the profile has it. */
   renderBlocking?: string;
+  /** Response served from the browser HTTP/memory cache. */
+  fromCache?: boolean;
+  /** Response intercepted and served by a Service Worker. */
+  fromServiceWorker?: boolean;
+}
+
+export interface ScriptAttribution {
+  url: string;
+  domain: string;
+  /** Unioned main-thread execution time (ms) attributed to this script. */
+  totalMs: number;
+  /** Number of long tasks (> 50 ms) whose primary culprit was this script. */
+  longTasks: number;
+}
+
+export interface PartyTotals {
+  requests: number;
+  bytes: number;
+  cpuMs: number;
+  domains: number;
+}
+
+export interface ThirdPartyOrigin {
+  domain: string;
+  requests: number;
+  bytes: number;
+  cpuMs: number;
+}
+
+export interface PartyBreakdown {
+  /** Base domain derived from the first document request, or null when no document request exists. */
+  primaryDomain: string | null;
+  firstParty: PartyTotals;
+  thirdParty: PartyTotals;
+  topThirdParties: ThirdPartyOrigin[];
 }
 
 export interface WasmModule {

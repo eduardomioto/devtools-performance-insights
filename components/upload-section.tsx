@@ -2,7 +2,18 @@
 
 import type React from "react";
 import { useState, useCallback, useMemo } from "react";
-import { Upload, AlertTriangle, Zap, Database, Cpu, Gauge, HelpCircle, X, ArrowRight } from "lucide-react";
+import {
+  Upload,
+  AlertTriangle,
+  Zap,
+  Database,
+  Cpu,
+  Gauge,
+  HelpCircle,
+  X,
+  ArrowRight,
+  GitCompareArrows,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +31,7 @@ interface UploadSectionProps {
   uploadPhase: ProgressPhase | null;
   onFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onFileDrop: (file: File) => void;
+  onComparePair: (before: File | "sample", after: File) => void;
   onLoadSample: () => void;
 }
 
@@ -85,10 +97,14 @@ export function UploadSection({
   uploadPhase,
   onFileUpload,
   onFileDrop,
+  onComparePair,
   onLoadSample,
 }: UploadSectionProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
+  const [beforeFile, setBeforeFile] = useState<File | "sample" | null>(null);
+  const [afterFile, setAfterFile] = useState<File | null>(null);
   const [dropError, setDropError] = useState<string | null>(null);
 
   // The sample is deterministic, so this line always matches what "Load sample" shows.
@@ -114,16 +130,23 @@ export function UploadSection({
       e.preventDefault();
       setIsDragOver(false);
 
-      const file = e.dataTransfer.files[0];
-      if (!file) return;
-      if (file.type === "application/json" || ACCEPTED.test(file.name)) {
+      const files = [...e.dataTransfer.files];
+      if (files.length === 0) return;
+      const valid = (f: File) => f.type === "application/json" || ACCEPTED.test(f.name);
+      if (files.length >= 2 && valid(files[0]) && valid(files[1])) {
+        setDropError(null);
+        onComparePair(files[0], files[1]);
+        return;
+      }
+      const file = files[0];
+      if (valid(file)) {
         setDropError(null);
         onFileDrop(file);
       } else {
         setDropError(`${file.name} is not a .json or .json.gz profile.`);
       }
     },
-    [onFileDrop]
+    [onComparePair, onFileDrop]
   );
 
   return (
@@ -210,7 +233,9 @@ export function UploadSection({
                     </h2>
                     <p className="text-sm text-neutral-400">Drag and drop the saved trace or click to browse</p>
                   </div>
-                  <p className="num text-xs text-muted-foreground">.json or .json.gz · up to {MAX_FILE_LABEL}</p>
+                  <p className="num text-xs text-muted-foreground">
+                    .json or .json.gz · up to {MAX_FILE_LABEL} · drop two files to compare
+                  </p>
                 </div>
               </div>
             </div>
@@ -252,14 +277,106 @@ export function UploadSection({
           </Button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowInstructions(true)}
-          className="flex items-center gap-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <HelpCircle className="h-4 w-4" strokeWidth={1.5} />
-          How to export a profile from Chrome DevTools
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setShowInstructions(true)}
+            className="flex items-center gap-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <HelpCircle className="h-4 w-4" strokeWidth={1.5} />
+            How to export a profile from Chrome DevTools
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowCompare((v) => !v)}
+            className="flex items-center gap-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <GitCompareArrows className="h-4 w-4" strokeWidth={1.5} />
+            Compare two profiles
+          </button>
+        </div>
+
+        {showCompare && (
+          <div className="space-y-4 rounded-2xl border bg-card p-5">
+            <div className="flex items-baseline justify-between gap-2">
+              <h3 className="text-[15px] font-medium text-foreground">Compare before &amp; after</h3>
+              <span className="text-xs text-muted-foreground">Score, Web Vitals and issue diff</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <Label htmlFor="compare-before-input" className="text-xs text-muted-foreground">
+                    Before
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => setBeforeFile("sample")}
+                    className="text-neutral-400 underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    Use sample
+                  </button>
+                </div>
+                <label
+                  htmlFor="compare-before-input"
+                  className="num block cursor-pointer truncate rounded-lg border bg-background px-3 py-2 text-xs text-neutral-300 transition-colors hover:border-neutral-700"
+                >
+                  {beforeFile === "sample"
+                    ? "Sample profile"
+                    : beforeFile
+                      ? beforeFile.name
+                      : "Select baseline .json / .gz"}
+                </label>
+                <Input
+                  id="compare-before-input"
+                  type="file"
+                  accept=".json,.gz,application/json,application/gzip"
+                  disabled={isLoading}
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f) setBeforeFile(f);
+                  }}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="compare-after-input" className="block text-xs text-muted-foreground">
+                  After
+                </Label>
+                <label
+                  htmlFor="compare-after-input"
+                  className="num block cursor-pointer truncate rounded-lg border bg-background px-3 py-2 text-xs text-neutral-300 transition-colors hover:border-neutral-700"
+                >
+                  {afterFile ? afterFile.name : "Select new .json / .gz"}
+                </label>
+                <Input
+                  id="compare-after-input"
+                  type="file"
+                  accept=".json,.gz,application/json,application/gzip"
+                  disabled={isLoading}
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    if (f) setAfterFile(f);
+                  }}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                className="h-9 rounded-[8px]"
+                disabled={isLoading || !beforeFile || !afterFile}
+                onClick={() => {
+                  if (beforeFile && afterFile) onComparePair(beforeFile, afterFile);
+                }}
+              >
+                Compare profiles
+                <ArrowRight className="ml-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+              </Button>
+            </div>
+          </div>
+        )}
 
         {(error || dropError) && (
           <Alert className="border-destructive/30 bg-destructive/[0.06]">

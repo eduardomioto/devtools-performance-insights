@@ -12,9 +12,18 @@ import { ReportBar } from "@/components/report-bar";
 import { WebVitalsPanel } from "@/components/web-vitals-panel";
 import { ComparePanel } from "@/components/compare-panel";
 import { SharedReportView } from "@/components/shared-report-view";
-import { compareProfiles, profileLabel } from "@/lib/compare";
+import { compareProfiles, profileLabel, type ProfileComparison } from "@/lib/compare";
 import { diagnose } from "@/lib/diagnostics";
-import { decodeSharedReport, isSharedHash, type SharedReport } from "@/lib/share";
+import {
+  decodeSharedComparison,
+  decodeSharedReport,
+  isSharedComparisonHash,
+  isSharedHash,
+  isSharedReportHash,
+  sharedComparisonToProfileComparison,
+  type SharedReport,
+} from "@/lib/share";
+import { siteName } from "@/lib/site";
 import { Sponsor } from "@/components/sponsor";
 import { usePerformanceData } from "@/hooks/use-performance-data";
 import { cn } from "@/lib/utils";
@@ -25,6 +34,7 @@ export function Analyzer() {
   const [activeTab, setActiveTab] = useState("overview");
   const [compareView, setCompareView] = useState<CompareView>("compare");
   const [sharedReport, setSharedReport] = useState<SharedReport | null>(null);
+  const [sharedComparison, setSharedComparison] = useState<ProfileComparison | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const compareInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -40,6 +50,7 @@ export function Analyzer() {
     compareProgress,
     comparePhase,
     analyzeFile,
+    analyzePair,
     swapCompare,
     clearCompare,
     handleFileUpload,
@@ -55,18 +66,37 @@ export function Analyzer() {
       if (!isSharedHash(hash)) {
         if (!cancelled) {
           setSharedReport(null);
+          setSharedComparison(null);
           setShareError(null);
         }
         return;
       }
-      const decoded = await decodeSharedReport(hash);
-      if (cancelled) return;
-      if (decoded) {
-        setSharedReport(decoded);
-        setShareError(null);
-      } else {
-        setSharedReport(null);
-        setShareError("This shared report link is invalid or incomplete.");
+      if (isSharedReportHash(hash)) {
+        const decoded = await decodeSharedReport(hash);
+        if (cancelled) return;
+        if (decoded) {
+          setSharedReport(decoded);
+          setSharedComparison(null);
+          setShareError(null);
+        } else {
+          setSharedReport(null);
+          setSharedComparison(null);
+          setShareError("This shared report link is invalid or incomplete.");
+        }
+        return;
+      }
+      if (isSharedComparisonHash(hash)) {
+        const decoded = await decodeSharedComparison(hash);
+        if (cancelled) return;
+        if (decoded) {
+          setSharedComparison(sharedComparisonToProfileComparison(decoded));
+          setSharedReport(null);
+          setShareError(null);
+        } else {
+          setSharedReport(null);
+          setSharedComparison(null);
+          setShareError("This shared comparison link is invalid or incomplete.");
+        }
       }
     };
     void readHash();
@@ -100,6 +130,7 @@ export function Analyzer() {
 
   const clearShareHash = useCallback(() => {
     setSharedReport(null);
+    setSharedComparison(null);
     setShareError(null);
     if (isSharedHash(window.location.hash)) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -122,7 +153,12 @@ export function Analyzer() {
     handleCompareUpload(event);
   };
 
-  const wide = Boolean(performanceData || sharedReport);
+  const onComparePair = (before: File | "sample", after: File) => {
+    setCompareView("compare");
+    analyzePair(before, after);
+  };
+
+  const wide = Boolean(performanceData || sharedReport || sharedComparison);
 
   return (
     <TooltipProvider>
@@ -130,7 +166,7 @@ export function Analyzer() {
         <DashboardHeader performanceData={displayedData} />
 
         <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 ${wide ? "" : "max-w-[1440px] sm:py-12"}`}>
-          {!performanceData && !sharedReport && (
+          {!performanceData && !sharedReport && !sharedComparison && (
             <UploadSection
               isLoading={isLoading}
               error={error ?? shareError}
@@ -138,11 +174,16 @@ export function Analyzer() {
               uploadPhase={uploadPhase}
               onFileUpload={handleFileUpload}
               onFileDrop={analyzeFile}
+              onComparePair={onComparePair}
               onLoadSample={handleComplexSampleData}
             />
           )}
 
           {!performanceData && sharedReport && <SharedReportView report={sharedReport} onAnalyzeOwn={clearShareHash} />}
+
+          {!performanceData && !sharedReport && sharedComparison && (
+            <ComparePanel comparison={sharedComparison} sharedMode onClose={clearShareHash} />
+          )}
 
           {performanceData && displayedData && diagnosis && (
             <div className="space-y-6">
@@ -243,7 +284,7 @@ export function Analyzer() {
           <div
             className={`mx-auto flex h-14 items-center justify-between gap-4 px-4 text-[13px] text-muted-foreground sm:px-8 ${wide ? "" : "max-w-[1440px]"}`}
           >
-            <span className="num text-xs">Advanced Performance Analytics</span>
+            <span className="num text-xs">{siteName}</span>
             <Sponsor />
           </div>
         </footer>

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { siteName } from "@/lib/site";
 import type { ComplexPerformanceData } from "@/types/profiling-type";
 
 interface DashboardHeaderProps {
@@ -21,7 +22,7 @@ export function DashboardHeader({ performanceData }: DashboardHeaderProps) {
             height={24}
             unoptimized
           />
-          <span className="text-[15px] font-medium text-foreground">Advanced Performance Analytics</span>
+          <span className="text-[15px] font-medium text-foreground">{siteName}</span>
         </Link>
 
         <div className="flex items-center gap-6">
@@ -44,6 +45,12 @@ export function DashboardHeader({ performanceData }: DashboardHeaderProps) {
               className="hidden text-neutral-400 transition-colors hover:text-foreground sm:block"
             >
               How to record
+            </Link>
+            <Link href="/scoring" className="hidden text-neutral-400 transition-colors hover:text-foreground md:block">
+              Scoring
+            </Link>
+            <Link href="/faq" className="hidden text-neutral-400 transition-colors hover:text-foreground md:block">
+              FAQ
             </Link>
           </nav>
         </div>

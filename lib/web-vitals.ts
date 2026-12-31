@@ -1,4 +1,5 @@
-import { eventData, type Milestone, type TraceEvent, type TraceWindow } from "@/lib/timeline";
+import { eventData, unionIntervals, type Milestone, type TraceEvent, type TraceWindow } from "@/lib/timeline";
+import type { NetworkRequest, ScriptAttribution } from "@/types/profiling-type";
 
 export type Rating = "good" | "needs-improvement" | "poor";
 export type VitalKey = "LCP" | "INP" | "CLS" | "FCP" | "TTFB" | "TBT";
@@ -70,6 +71,15 @@ export interface Interaction {
   type: string;
 }
 
+export interface LcpBreakdown {
+  ttfbMs: number;
+  loadDelayMs: number;
+  loadDurationMs: number;
+  renderDelayMs: number;
+  kind: "image" | "text";
+  url?: string;
+}
+
 export interface WebVitals {
   metrics: Record<VitalKey, Vital>;
   longTasks: LongTask[];
@@ -78,6 +88,8 @@ export interface WebVitals {
   /** Slowest interactions first. */
   interactions: Interaction[];
   lcpElement?: { type?: string; url?: string; size?: number };
+  /** Official 4-part LCP breakdown (TTFB, resource load delay, load duration, element render delay). */
+  lcpBreakdown?: LcpBreakdown;
 }
 
 const LONG_TASK_MS = 50;
@@ -257,6 +269,83 @@ function vital(key: VitalKey, value: number | null, reason?: string): Vital {
   return value === null ? { key, value, rating: null, reason } : { key, value, rating: rate(key, value) };
 }
 
+function computeLcpBreakdown(
+  lcpMs: number | null,
+  ttfbMs: number | null,
+  el: WebVitals["lcpElement"],
+  requests: NetworkRequest[]
+): LcpBreakdown | undefined {
+  if (lcpMs === null || lcpMs <= 0) return undefined;
+  const ttfb = ttfbMs !== null ? Math.min(lcpMs, Math.max(0, ttfbMs)) : 0;
+  const req = el?.url ? requests.find((r) => r.url === el.url) : undefined;
+  if (req && req.startTime !== undefined) {
+    const loadDelay = Math.min(Math.max(0, req.startTime - ttfb), Math.max(0, lcpMs - ttfb));
+    const remainingAfterDelay = Math.max(0, lcpMs - ttfb - loadDelay);
+    const loadDuration = Math.min(Math.max(0, req.duration), remainingAfterDelay);
+    const renderDelay = Math.max(0, lcpMs - ttfb - loadDelay - loadDuration);
+    return {
+      ttfbMs: ttfb,
+      loadDelayMs: loadDelay,
+      loadDurationMs: loadDuration,
+      renderDelayMs: renderDelay,
+      kind: "image",
+      url: el?.url,
+    };
+  }
+  if (ttfbMs !== null) {
+    return {
+      ttfbMs: ttfb,
+      loadDelayMs: 0,
+      loadDurationMs: 0,
+      renderDelayMs: Math.max(0, lcpMs - ttfb),
+      kind: "text",
+    };
+  }
+  return undefined;
+}
+
+/** Main-thread execution time grouped by script URL (unioned so nested calls are counted once). */
+export function getScriptAttribution(
+  events: TraceEvent[],
+  mainThread = findMainThread(events),
+  longTasks: LongTask[] = []
+): ScriptAttribution[] {
+  if (!mainThread) return [];
+  const spansByUrl = new Map<string, [number, number][]>();
+  for (const e of events) {
+    if (threadKey(e) !== mainThread || typeof e.ts !== "number" || !e.dur || e.dur <= 0) continue;
+    if (!e.name || (!ATTRIBUTION_NAMES.has(e.name) && !WASM_NAME.test(e.name))) continue;
+    const raw = eventData(e).url ?? e.args?.url;
+    const url = typeof raw === "string" && raw ? raw : undefined;
+    if (!url || !/^https?:\/\//i.test(url)) continue;
+    const startMs = e.ts / 1000;
+    const endMs = (e.ts + e.dur) / 1000;
+    const list = spansByUrl.get(url) ?? [];
+    list.push([startMs, endMs]);
+    spansByUrl.set(url, list);
+  }
+
+  const longTaskCount = new Map<string, number>();
+  for (const t of longTasks) {
+    if (t.url) longTaskCount.set(t.url, (longTaskCount.get(t.url) ?? 0) + 1);
+  }
+
+  const out: ScriptAttribution[] = [];
+  for (const [url, spans] of spansByUrl) {
+    const merged = unionIntervals(spans);
+    const totalMs = merged.reduce((sum, [s, e]) => sum + (e - s), 0);
+    if (totalMs < 1) continue;
+    let domain = "";
+    try {
+      domain = new URL(url).hostname;
+    } catch {
+      continue;
+    }
+    out.push({ url, domain, totalMs, longTasks: longTaskCount.get(url) ?? 0 });
+  }
+  return out.sort((a, b) => b.totalMs - a.totalMs);
+}
+
 /**
  * All metrics the profile can measure. `ttfbMs` comes from the main document request
  * (see lib/data-processing.ts), or null when the recording did not include it.
@@ -265,7 +354,8 @@ export function computeWebVitals(
   events: TraceEvent[],
   window: TraceWindow,
   milestones: Milestone[],
-  ttfbMs: number | null = null
+  ttfbMs: number | null = null,
+  networkRequests: NetworkRequest[] = []
 ): WebVitals {
   const fcp = milestones.find((m) => m.key === "FCP")?.ms ?? null;
   const lcp = milestones.find((m) => m.key === "LCP")?.ms ?? null;
@@ -274,6 +364,7 @@ export function computeWebVitals(
   const { cls, sessionShifts } = getCumulativeLayoutShift(events, window);
   const interactions = getInteractions(events, window);
   const inp = getInp(interactions);
+  const el = lcpElement(events);
   const noNav = "The recording did not include a page load. Reload the page while recording.";
 
   return {
@@ -296,7 +387,8 @@ export function computeWebVitals(
     longTasks,
     layoutShifts: sessionShifts,
     interactions: interactions.slice(0, 10),
-    lcpElement: lcpElement(events),
+    lcpElement: el,
+    lcpBreakdown: computeLcpBreakdown(lcp, ttfbMs, el, networkRequests),
   };
 }
 

@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Link2,
   Minus,
   Upload,
   X,
@@ -31,13 +32,15 @@ import {
   type ProfileComparison,
 } from "@/lib/compare";
 import { formatCount } from "@/lib/format";
+import { buildCompareShareUrl } from "@/lib/share";
 import { formatVital, VITAL_ARTICLES, VITAL_NAMES } from "@/lib/web-vitals";
 
 interface ComparePanelProps {
   comparison: ProfileComparison;
-  onSwap: () => void;
-  onReplaceAfter: () => void;
+  onSwap?: () => void;
+  onReplaceAfter?: () => void;
   onClose: () => void;
+  sharedMode?: boolean;
   isComparing?: boolean;
   compareProgress?: number;
   comparePhase?: ProgressPhase | null;
@@ -101,13 +104,26 @@ export function ComparePanel({
   onSwap,
   onReplaceAfter,
   onClose,
+  sharedMode = false,
   isComparing = false,
   compareProgress = 0,
   comparePhase = null,
   compareError = null,
 }: ComparePanelProps) {
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
   const { score, vitals, totals, issues } = comparison;
+
+  const handleShareDiff = async () => {
+    const url = sharedMode ? window.location.href : await buildCompareShareUrl(comparison, window.location.href);
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      if (!sharedMode) window.history.replaceState(null, "", url.slice(url.indexOf("#")));
+    }
+    setShared(true);
+    setTimeout(() => setShared(false), 2000);
+  };
 
   const scoreDeltaText = score.delta === 0 ? "No change" : `${score.delta > 0 ? "+" : "−"}${Math.abs(score.delta)} pts`;
 
@@ -115,6 +131,12 @@ export function ComparePanel({
     <div className="space-y-6">
       {/* Header bar */}
       <div className="space-y-3">
+        {sharedMode && (
+          <div className="rounded-xl border bg-card px-4 py-2.5 text-xs text-muted-foreground">
+            <span className="text-foreground">Shared comparison</span> · decoded from this URL in your browser · no
+            trace data was uploaded
+          </div>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="rounded border bg-card px-2 py-0.5 text-foreground">Before</span>
@@ -129,19 +151,37 @@ export function ComparePanel({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" className="h-8 rounded-[8px] border" onClick={onSwap}>
-              <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
-              Swap
-            </Button>
+            {!sharedMode && onSwap && (
+              <Button variant="secondary" size="sm" className="h-8 rounded-[8px] border" onClick={onSwap}>
+                <ArrowLeftRight className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+                Swap
+              </Button>
+            )}
+            {!sharedMode && onReplaceAfter && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 rounded-[8px] border"
+                disabled={isComparing}
+                onClick={onReplaceAfter}
+              >
+                <Upload className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+                Change after
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="sm"
               className="h-8 rounded-[8px] border"
-              disabled={isComparing}
-              onClick={onReplaceAfter}
+              onClick={() => void handleShareDiff()}
+              title="Copy a privacy-safe comparison link encoded in the URL hash"
             >
-              <Upload className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
-              Change after
+              {shared ? (
+                <Check className="mr-1.5 h-3.5 w-3.5" />
+              ) : (
+                <Link2 className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+              )}
+              {shared ? "Link copied" : "Share diff"}
             </Button>
             <Button
               variant="secondary"
@@ -170,10 +210,17 @@ export function ComparePanel({
               <Download className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
               Markdown
             </Button>
-            <Button variant="ghost" size="sm" className="h-8 rounded-[8px]" onClick={onClose}>
-              <X className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
-              Exit compare
-            </Button>
+            {sharedMode ? (
+              <Button size="sm" className="h-8 rounded-[8px]" onClick={onClose}>
+                <Upload className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+                Analyze a profile
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" className="h-8 rounded-[8px]" onClick={onClose}>
+                <X className="mr-1.5 h-3.5 w-3.5" strokeWidth={1.5} />
+                Exit compare
+              </Button>
+            )}
           </div>
         </div>
 

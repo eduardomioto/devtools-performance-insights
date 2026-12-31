@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { RatingBadge } from "@/components/status-badge";
+import { fileNameFromUrl, formatMs, formatShare } from "@/lib/format";
 import {
   CORE_WEB_VITALS,
   formatThreshold,
@@ -8,6 +9,7 @@ import {
   VITAL_NAMES,
   VITAL_ORDER,
   VITAL_THRESHOLDS,
+  type LcpBreakdown,
   type Vital,
   type VitalKey,
   type WebVitals,
@@ -84,8 +86,82 @@ function VitalCard({ vital }: { vital: Vital }) {
   );
 }
 
+function LcpSubpartsBar({ breakdown, totalMs }: { breakdown: LcpBreakdown; totalMs: number }) {
+  const parts = [
+    { key: "ttfb", label: "TTFB", ms: breakdown.ttfbMs },
+    ...(breakdown.kind === "image"
+      ? [
+          { key: "delay", label: "Resource load delay", ms: breakdown.loadDelayMs },
+          { key: "load", label: "Resource load duration", ms: breakdown.loadDurationMs },
+        ]
+      : []),
+    { key: "render", label: "Element render delay", ms: breakdown.renderDelayMs },
+  ];
+  const sum = Math.max(
+    parts.reduce((s, p) => s + p.ms, 0),
+    totalMs,
+    1
+  );
+  const largestKey = [...parts].sort((a, b) => b.ms - a.ms)[0]?.key;
+  const tones = ["bg-neutral-500", "bg-neutral-600", "bg-neutral-400", "bg-neutral-700"];
+
+  return (
+    <div className="space-y-3 rounded-2xl border bg-card p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-[13px] font-medium text-foreground">
+          LCP breakdown
+          {breakdown.url ? (
+            <span className="num ml-2 font-normal text-muted-foreground" title={breakdown.url}>
+              · {fileNameFromUrl(breakdown.url)}
+            </span>
+          ) : null}
+        </h3>
+        <span className="num text-xs text-muted-foreground">Total {formatMs(totalMs)}</span>
+      </div>
+
+      <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-neutral-900" aria-hidden>
+        {parts.map((part, idx) => {
+          const pct = (part.ms / sum) * 100;
+          if (pct <= 0) return null;
+          const isBiggest = part.key === largestKey;
+          return (
+            <div
+              key={part.key}
+              className={isBiggest ? "bg-signal" : tones[idx % tones.length]}
+              style={{ width: `${Math.max(pct, 1.5)}%` }}
+              title={`${part.label}: ${formatMs(part.ms)} (${formatShare(part.ms / sum)})`}
+            />
+          );
+        })}
+      </div>
+
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {parts.map((part, idx) => {
+          const isBiggest = part.key === largestKey;
+          return (
+            <div key={part.key} className="space-y-1">
+              <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${isBiggest ? "bg-signal" : tones[idx % tones.length]}`}
+                  aria-hidden
+                />
+                <span className="truncate">{part.label}</span>
+              </dt>
+              <dd className="num text-sm font-medium text-foreground">
+                {formatMs(part.ms)}{" "}
+                <span className="text-xs font-normal text-muted-foreground">{formatShare(part.ms / sum)}</span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </div>
+  );
+}
+
 /** The six metrics the profile can measure, Core Web Vitals first. */
 export function WebVitalsPanel({ vitals }: { vitals: WebVitals }) {
+  const lcpMs = vitals.metrics.LCP.value;
   return (
     <section aria-labelledby="vitals-title" className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -101,6 +177,7 @@ export function WebVitalsPanel({ vitals }: { vitals: WebVitals }) {
           <VitalCard key={key} vital={vitals.metrics[key]} />
         ))}
       </div>
+      {vitals.lcpBreakdown && lcpMs !== null && <LcpSubpartsBar breakdown={vitals.lcpBreakdown} totalMs={lcpMs} />}
     </section>
   );
 }

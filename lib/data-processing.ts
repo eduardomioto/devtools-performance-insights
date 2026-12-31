@@ -3,8 +3,11 @@ import type {
   DomainInfo,
   GLBFile,
   NetworkRequest,
+  PartyBreakdown,
   ProfileSource,
   ProtocolInfo,
+  ScriptAttribution,
+  ThirdPartyOrigin,
   WasmModule,
 } from "@/types/profiling-type";
 import {
@@ -15,7 +18,7 @@ import {
   type TraceEvent,
   type TraceWindow,
 } from "@/lib/timeline";
-import { computeWebVitals } from "@/lib/web-vitals";
+import { computeWebVitals, findMainThread, getScriptAttribution } from "@/lib/web-vitals";
 
 export interface RawProfile {
   traceEvents: TraceEvent[];
@@ -41,8 +44,11 @@ export function analyzeProfile(
   onProgress?.(0.5);
   const milestones = getMilestones(events, window);
   const { lanes, bucketMs } = buildActivityLanes(events, networkRequests, window);
-  onProgress?.(0.75);
-  const vitals = computeWebVitals(events, window, milestones, ttfbMs);
+  onProgress?.(0.7);
+  const vitals = computeWebVitals(events, window, milestones, ttfbMs, networkRequests);
+  const mainThread = findMainThread(events);
+  const scriptAttribution = getScriptAttribution(events, mainThread, vitals.longTasks);
+  const partyBreakdown = computePartyBreakdown(networkRequests, scriptAttribution);
   onProgress?.(0.95);
 
   return {
@@ -57,6 +63,8 @@ export function analyzeProfile(
     glbFiles,
     domains: generateDomainInfoFromRealRequests(networkRequests),
     protocols: generateProtocolInfoFromRealRequests(networkRequests),
+    scriptAttribution,
+    partyBreakdown,
   };
 }
 
@@ -166,6 +174,8 @@ export function extractNetworkRequests(events: TraceEvent[], window: TraceWindow
         if (str(data.protocol)) draft.protocol = normalizeProtocol(str(data.protocol));
         draft.mimeType = str(data.mimeType) ?? draft.mimeType;
         draft.size = Math.max(draft.size, num(data.encodedDataLength));
+        if (data.fromCache === true) draft.fromCache = true;
+        if (data.fromServiceWorker === true) draft.fromServiceWorker = true;
         break;
       case "ResourceReceivedData":
         draft.chunkBytes += num(data.encodedDataLength) || num(data.dataLength);
@@ -185,7 +195,7 @@ export function extractNetworkRequests(events: TraceEvent[], window: TraceWindow
   for (const d of map.values()) {
     const { sendTs, responseTs, finishTs, resourceType, mimeType, chunkBytes, ...request } = d;
     request.type = resourceTypeOf(request.url, resourceType, mimeType);
-    if (request.size === 0) request.size = chunkBytes;
+    if (request.size === 0 && !request.fromCache) request.size = chunkBytes;
     if (sendTs !== undefined && Number.isFinite(sendTs)) {
       request.startTime = Math.max(0, (sendTs - window.originUs) / 1000);
       if (finishTs !== undefined && finishTs > sendTs) {
@@ -297,6 +307,91 @@ export function generateDomainInfoFromRealRequests(requests: NetworkRequest[]): 
     avgResponseTime: Math.round(d.time / d.requests),
     protocols: [...d.protocols],
   }));
+}
+
+const TWO_PART_TLDS = new Set([
+  "co.uk",
+  "org.uk",
+  "ac.uk",
+  "com.br",
+  "net.br",
+  "org.br",
+  "gov.br",
+  "com.au",
+  "net.au",
+  "org.au",
+  "co.jp",
+  "ne.jp",
+  "co.nz",
+  "co.in",
+  "com.mx",
+  "com.ar",
+  "com.sg",
+  "com.hk",
+  "com.tw",
+  "co.kr",
+]);
+
+/** Registrable base domain heuristic ("cdn.shop.example.com" → "example.com", "app.site.com.br" → "site.com.br"). */
+export function baseDomain(hostname: string): string {
+  const clean = hostname.toLowerCase().replace(/\.$/, "");
+  if (!clean || clean === "localhost" || /^[\d.:[\]]+$/.test(clean)) return clean;
+  const parts = clean.split(".").filter(Boolean);
+  if (parts.length <= 2) return clean;
+  const lastTwo = parts.slice(-2).join(".");
+  if (TWO_PART_TLDS.has(lastTwo) && parts.length >= 3) return parts.slice(-3).join(".");
+  return lastTwo;
+}
+
+/** Split requests, transferred bytes and main-thread script CPU into first-party vs third-party. */
+export function computePartyBreakdown(
+  requests: NetworkRequest[],
+  scriptAttribution: ScriptAttribution[]
+): PartyBreakdown {
+  const doc = requests.find((r) => r.type === "document");
+  const primaryHost = doc?.domain ?? requests[0]?.domain ?? null;
+  const primaryDomain = primaryHost ? baseDomain(primaryHost) : null;
+
+  const firstDomains = new Set<string>();
+  const thirdMap = new Map<string, ThirdPartyOrigin>();
+  const firstParty = { requests: 0, bytes: 0, cpuMs: 0, domains: 0 };
+  const thirdParty = { requests: 0, bytes: 0, cpuMs: 0, domains: 0 };
+
+  const isFirst = (domain: string) => primaryDomain !== null && baseDomain(domain) === primaryDomain;
+
+  for (const r of requests) {
+    if (isFirst(r.domain)) {
+      firstParty.requests += 1;
+      firstParty.bytes += r.size;
+      firstDomains.add(r.domain);
+    } else {
+      thirdParty.requests += 1;
+      thirdParty.bytes += r.size;
+      const entry = thirdMap.get(r.domain) ?? { domain: r.domain, requests: 0, bytes: 0, cpuMs: 0 };
+      entry.requests += 1;
+      entry.bytes += r.size;
+      thirdMap.set(r.domain, entry);
+    }
+  }
+
+  for (const s of scriptAttribution) {
+    if (isFirst(s.domain)) {
+      firstParty.cpuMs += s.totalMs;
+    } else {
+      thirdParty.cpuMs += s.totalMs;
+      const entry = thirdMap.get(s.domain) ?? { domain: s.domain, requests: 0, bytes: 0, cpuMs: 0 };
+      entry.cpuMs += s.totalMs;
+      thirdMap.set(s.domain, entry);
+    }
+  }
+
+  firstParty.domains = firstDomains.size;
+  thirdParty.domains = thirdMap.size;
+  const topThirdParties = [...thirdMap.values()].sort(
+    (a, b) => b.cpuMs - a.cpuMs || b.bytes - a.bytes || b.requests - a.requests
+  );
+
+  return { primaryDomain, firstParty, thirdParty, topThirdParties };
 }
 
 export function generateProtocolInfoFromRealRequests(requests: NetworkRequest[]): ProtocolInfo[] {

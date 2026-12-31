@@ -74,9 +74,10 @@ Open http://localhost:3000, then load the sample or drop a profile exported from
 
 Only one variable, and it is optional:
 
-| Variable               | Default                         | Used for                                 |
-| ---------------------- | ------------------------------- | ---------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL` | `https://www.perfinsights.link` | Canonical URLs, sitemap, Open Graph tags |
+| Variable               | Default                         | Used for                                                        |
+| ---------------------- | ------------------------------- | --------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.perfinsights.link` | Canonical URLs, sitemap, Open Graph tags                        |
+| `NEXT_PUBLIC_GA_ID`    | unset locally                   | Optional Google Analytics 4 ID (off by default when self-hosted)|
 
 Copy [`.env.example`](.env.example) to `.env.local` to override it.
 

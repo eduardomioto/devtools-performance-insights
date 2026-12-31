@@ -35,9 +35,7 @@ export function AnalysisTabs({ data, diagnosis, activeTab, onTabChange, goTo }: 
             className="relative -mb-px h-10 rounded-none border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground data-[state=active]:border-signal data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
           >
             Resources
-            <span className="num ml-2 text-xs text-muted-foreground">
-              {data.wasmModules.length + data.glbFiles.length}
-            </span>
+            <span className="num ml-2 text-xs text-muted-foreground">{data.networkRequests.length}</span>
           </TabsTrigger>
           <TabsTrigger
             value="protocols"

@@ -11,8 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Web Vitals measured from the trace: LCP, INP, CLS, FCP, TTFB and Total Blocking Time, with long tasks, layout shifts, interactions and the LCP element as evidence.
 - Issues and Optimize tabs generated from the profile: each finding only appears when the data shows it, with its numbers, the rows behind it, a fix with a code example and the passed checks.
 - Export the analysis as Markdown or JSON, or copy the Markdown report.
-- Compare two profiles side by side (before and after): score delta, Web Vitals deltas, workload totals, issue diff (resolved/new/unchanged) and Markdown diff export.
-- Client-side shareable summary links encoded in the URL hash (`#r1z=...`) without uploading the trace.
+- Compare two profiles side by side (before and after): score delta, Web Vitals deltas, workload totals, issue diff (resolved/new/unchanged), upload-screen shortcut and Markdown diff export.
+- Client-side shareable links encoded in the URL hash for both single summaries (`#r1z=...`) and comparisons (`#c1z=...`) without uploading the trace.
+- 4-part LCP breakdown (TTFB, resource load delay, resource load duration, element render delay), main-thread script CPU attribution, and first-party vs third-party breakdown in the Resources tab and Issues diagnostics.
+- HTTP security headers (CSP, X-Content-Type-Options, Referrer-Policy, X-Frame-Options, Permissions-Policy) in `next.config.mjs`.
 - `.json.gz` profiles and bare trace-event arrays are accepted; Lighthouse reports, `.cpuprofile` and HAR files get a specific message.
 - Unit tests for the analysis code (`yarn test`), run in CI.
 
@@ -30,6 +32,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The sample is a deterministic synthetic trace that runs through the same parser as uploaded files.
 - Request durations come from send to finish; unknown protocols are shown as unknown instead of HTTP/1.1.
 - `yarn lint` and `yarn type-check` are clean and now block CI.
+- `getTraceWindow` now prioritizes main-frame `navigationStart` over iframe navigations, and `extractNetworkRequests` distinguishes cached and Service Worker responses.
+- Unified dashboard branding to PerfAnalyzer, made Google Analytics opt-in via `NEXT_PUBLIC_GA_ID` outside Vercel production, pinned `"latest"` dependency ranges, and updated `.docker/Dockerfile` for Node 22.
 
 - New black interface with a single amber accent, Geist typefaces and a timeline-style upload area.
 - The dashboard uses the full screen width once a profile or the sample is loaded.
@@ -43,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Fixed recommendations with invented savings, and GLB vertex and texture counts estimated from file size.
 - Unused UI components, the unused toast system, 31 runtime dependencies they needed and 6 unused test packages.
+- Unused `next-themes` / `ThemeProvider` wrapper (app is dark-only), orphan `.snyk`, duplicate `styles/globals.css`, and unused `public/placeholder-*` files.
 
 - Unused dependencies: Expo, React Native, Three.js and React Three Fiber, the shadcn CLI and `@vercel/analytics`.
 

@@ -27,20 +27,56 @@ export interface TraceWindow {
   durationMs: number;
 }
 
-/** Origin = navigationStart when present, otherwise the first real (non-metadata) event. */
+/** Find the main frame ID from Chrome's TracingStartedInBrowser metadata, when present. */
+function findMainFrameId(events: TraceEvent[]): string | null {
+  for (const e of events) {
+    if (e.name !== "TracingStartedInBrowser") continue;
+    const frames = eventData(e).frames;
+    if (!Array.isArray(frames)) continue;
+    for (const f of frames) {
+      if (f && typeof f === "object" && !("parent" in f)) {
+        const frame = (f as Record<string, unknown>).frame;
+        if (typeof frame === "string" && frame) return frame;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Origin = main-frame navigationStart when present (skipping iframe navigations when possible),
+ * otherwise the first navigationStart or the first real (non-metadata) event.
+ */
 export function getTraceWindow(events: TraceEvent[]): TraceWindow {
-  let nav: number | undefined;
+  const mainFrameId = findMainFrameId(events);
+  let mainNav: number | undefined;
+  let mainHttpNav: number | undefined;
+  let anyNav: number | undefined;
   let min = Infinity;
   let max = -Infinity;
+
   for (const e of events) {
     if (typeof e.ts !== "number" || e.ph === "M") continue;
-    if (e.name === "navigationStart" && nav === undefined) nav = e.ts;
+    if (e.name === "navigationStart") {
+      if (anyNav === undefined) anyNav = e.ts;
+      const data = eventData(e);
+      const frame = typeof e.args?.frame === "string" ? e.args.frame : typeof data.frame === "string" ? data.frame : "";
+      const isMain =
+        data.isLoadingMainFrame === true ||
+        data.isMainFrame === true ||
+        (mainFrameId !== null && frame === mainFrameId);
+      if (isMain) {
+        if (mainNav === undefined) mainNav = e.ts;
+        const url = typeof data.documentLoaderURL === "string" ? data.documentLoaderURL : "";
+        if (mainHttpNav === undefined && /^https?:\/\//i.test(url)) mainHttpNav = e.ts;
+      }
+    }
     if (e.ts > 0) min = Math.min(min, e.ts);
     max = Math.max(max, e.ts + (e.dur || 0));
   }
   if (!Number.isFinite(max)) return { originUs: 0, durationMs: 0 };
   if (!Number.isFinite(min)) min = 0;
-  const originUs = nav ?? min;
+  const originUs = mainHttpNav ?? mainNav ?? anyNav ?? min;
   return { originUs, durationMs: Math.max(0, (max - originUs) / 1000) };
 }
 
@@ -134,7 +170,7 @@ const LANE_META: { key: LaneKey; label: string; shortLabel: string; unit: Lane["
 ];
 
 /** Merge overlapping [start, end) intervals so nested events are not counted twice. */
-function union(intervals: [number, number][]): [number, number][] {
+export function unionIntervals(intervals: [number, number][]): [number, number][] {
   if (intervals.length === 0) return [];
   intervals.sort((a, b) => a[0] - b[0]);
   const out: [number, number][] = [intervals[0].slice() as [number, number]];
@@ -184,7 +220,7 @@ export function buildActivityLanes(
 
   const lanes = LANE_META.map(({ key, label, shortLabel, unit }) => {
     const values = new Array<number>(buckets).fill(0);
-    const list = unit === "busy" ? union(spans[key]) : spans[key];
+    const list = unit === "busy" ? unionIntervals(spans[key]) : spans[key];
     let total = 0;
     for (const [s, e] of list) {
       total += e - s;
