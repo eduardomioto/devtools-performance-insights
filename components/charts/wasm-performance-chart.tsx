@@ -1,107 +1,150 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Bar, BarChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
-import { Button } from "@/components/ui/button";
-import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
+import { ChartCard, DataTable, LegendItem } from "@/components/charts/chart-card";
+import { TipRows, useHoverTip } from "@/components/charts/hover-tip";
+import { chart } from "@/lib/chart-theme";
+import { formatBytes, formatMs, formatMsTick, niceTicks, tickAlignClass } from "@/lib/format";
+import type { WasmModule } from "@/types/profiling-type";
 
-interface WasmPerformanceChartProps {
-  data: any[];
-}
+/** The score takes 5 points for every module that compiles for more than 100 ms. */
+const SLOW_COMPILE_MS = 100;
 
-export function WasmPerformanceChart({ data }: WasmPerformanceChartProps) {
-  const [wasmZoom, setWasmZoom] = useState(1);
-  const resetWasmZoom = () => setWasmZoom(1);
+const STAGES = [
+  { key: "loadTime", label: "Download", color: chart.ordinal3[0] },
+  { key: "compileTime", label: "Compile", color: chart.ordinal3[1] },
+  { key: "instantiateTime", label: "Instantiate", color: chart.ordinal3[2] },
+] as const;
 
-  if (!Array.isArray(data) || data.length === 0) {
+/** Stacked bars per module: the three stages are ordered, so they share one hue from dark to bright. */
+export function WasmPerformanceChart({ modules }: { modules: WasmModule[] }) {
+  const { show, hide, node } = useHoverTip();
+
+  if (modules.length === 0) {
     return (
-      <Card className="border-border bg-card">
-        <CardHeader>
-          <CardTitle className="text-sm text-neutral-100 sm:text-base">WASM Module Performance</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex h-[200px] items-center justify-center text-neutral-400">No WASM data available</div>
-        </CardContent>
-      </Card>
+      <ChartCard title="WebAssembly modules" description="No WebAssembly modules in this profile.">
+        <div className="py-6" />
+      </ChartCard>
     );
   }
 
+  const rows = modules
+    .map((m) => ({ ...m, total: m.loadTime + m.compileTime + m.instantiateTime }))
+    .sort((a, b) => b.total - a.total);
+  const ticks = niceTicks(rows[0].total || 1, 4);
+  const axisMax = ticks[ticks.length - 1] || 1;
+  const pct = (ms: number) => `${(ms / axisMax) * 100}%`;
+  const slow = rows.filter((m) => m.compileTime > SLOW_COMPILE_MS).length;
+
   return (
-    <Card className="border-border bg-card">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-sm text-neutral-100 sm:text-base">WASM Module Performance</CardTitle>
-            <CardDescription className="text-xs text-neutral-400 sm:text-sm">
-              Load, compile, and instantiate times
-            </CardDescription>
+    <ChartCard
+      title="WebAssembly modules"
+      description="Time to download, compile and instantiate each module, longest first."
+      meta={
+        slow > 0 ? (
+          <span>
+            <span className="num text-foreground">{slow}</span> compile slower than {SLOW_COMPILE_MS} ms
+          </span>
+        ) : undefined
+      }
+      legend={STAGES.map((s) => (
+        <LegendItem key={s.key} color={s.color} label={s.label} />
+      ))}
+      table={
+        <DataTable
+          caption="WebAssembly modules"
+          columns={[
+            { label: "Module" },
+            { label: "Size", align: "right" },
+            { label: "Download", align: "right" },
+            { label: "Compile", align: "right" },
+            { label: "Instantiate", align: "right" },
+            { label: "Total", align: "right" },
+          ]}
+          rows={rows.map((m) => [
+            m.name,
+            formatBytes(m.size),
+            formatMs(m.loadTime),
+            formatMs(m.compileTime),
+            formatMs(m.instantiateTime),
+            formatMs(m.total),
+          ])}
+        />
+      }
+    >
+      <div className="space-y-2">
+        {rows.map((m) => (
+          <div
+            key={m.name}
+            className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-center gap-3 text-[13px] sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
+          >
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-neutral-200" title={m.name}>
+                {m.name.replace(/\.wasm$/, "")}
+              </span>
+              {m.compileTime > SLOW_COMPILE_MS && (
+                <AlertTriangle
+                  className="h-3.5 w-3.5 shrink-0 text-[#f5c451]"
+                  strokeWidth={1.5}
+                  aria-label={`Compile over ${SLOW_COMPILE_MS} ms`}
+                />
+              )}
+            </span>
+            <div className="relative mr-16 h-3.5 min-w-0">
+              <div className="absolute inset-y-0 left-0 flex gap-[2px]" style={{ width: pct(m.total) }}>
+                {STAGES.map((s, i) => {
+                  const v = m[s.key];
+                  if (v <= 0) return null;
+                  return (
+                    <span
+                      key={s.key}
+                      className={`h-full ${i === STAGES.length - 1 ? "rounded-r-[4px]" : ""}`}
+                      style={{ flexGrow: v, flexBasis: 0, backgroundColor: s.color, minWidth: 2 }}
+                      onPointerMove={(e) =>
+                        show(
+                          e,
+                          <TipRows
+                            title={m.name}
+                            rows={STAGES.map((st) => ({
+                              label: st.label.toLowerCase(),
+                              value: formatMs(m[st.key]),
+                              color: st.color,
+                            }))}
+                          />
+                        )
+                      }
+                      onPointerLeave={hide}
+                    />
+                  );
+                })}
+              </div>
+              <span
+                className="num absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-2 text-xs text-neutral-300"
+                style={{ left: pct(m.total) }}
+              >
+                {formatMs(m.total)}
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setWasmZoom(Math.min(3, wasmZoom * 1.2))}
-              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <ZoomIn className="h-3 w-3" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setWasmZoom(Math.max(0.5, wasmZoom / 1.2))}
-              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <ZoomOut className="h-3 w-3" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={resetWasmZoom}
-              className="h-8 w-8 border-border bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <RotateCcw className="h-3 w-3" />
-            </Button>
+        ))}
+      </div>
+      <div className="mt-2 grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-3 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
+        <div />
+        <div className="relative mr-16 h-5 border-t" style={{ borderColor: chart.axis }}>
+          <div className="relative h-full">
+            {ticks.map((t) => (
+              <span
+                key={t}
+                className={`num absolute top-1.5 whitespace-nowrap text-[11px] text-muted-foreground ${tickAlignClass(t / axisMax)}`}
+                style={{ left: pct(t) }}
+              >
+                {formatMsTick(t)}
+              </span>
+            ))}
           </div>
         </div>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <div style={{ width: `${100 * wasmZoom}%` }}>
-            <ChartContainer
-              config={{
-                loadTime: { label: "Load Time (ms)", color: "#f5a524" },
-                compileTime: { label: "Compile Time (ms)", color: "#a1a1a6" },
-                instantiateTime: {
-                  label: "Instantiate Time (ms)",
-                  color: "#4cc38a",
-                },
-              }}
-              className="h-[200px] sm:h-[300px]"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={data} layout="horizontal">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f22" />
-                  <XAxis type="number" stroke="#85858b" fontSize={12} />
-                  <YAxis dataKey="name" type="category" width={80} stroke="#85858b" fontSize={10} />
-                  <ChartTooltip
-                    content={<ChartTooltipContent />}
-                    contentStyle={{
-                      backgroundColor: "#111113",
-                      border: "1px solid #475569",
-                      borderRadius: "8px",
-                    }}
-                  />
-                  <Bar dataKey="loadTime" stackId="a" fill="#f5a524" />
-                  <Bar dataKey="compileTime" stackId="a" fill="#a1a1a6" />
-                  <Bar dataKey="instantiateTime" stackId="a" fill="#4cc38a" />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+      {node}
+    </ChartCard>
   );
 }

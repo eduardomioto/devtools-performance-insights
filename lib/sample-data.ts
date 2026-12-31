@@ -6,6 +6,7 @@ import type {
   DomainInfo,
   ProtocolInfo,
 } from "@/types/profiling-type";
+import { generateDomainInfoFromRealRequests, generateProtocolInfoFromRealRequests } from "@/lib/data-processing";
 
 // Sample trace events that match Chrome DevTools format - Extended to 45+ seconds
 function generateSampleTraceEvents() {
@@ -183,6 +184,8 @@ function generateSampleNetworkRequests(): NetworkRequest[] {
       duration,
       type,
       priority: type === "wasm" || type === "document" ? "high" : Math.random() > 0.6 ? "medium" : "low",
+      // Most requests start early in the page's life, with a long tail of lazy loads.
+      startTime: i === 0 ? 0 : Math.round(Math.pow(Math.random(), 1.8) * 42000),
     };
   });
 }
@@ -428,122 +431,8 @@ function generateSampleGLBFiles(): GLBFile[] {
   return glbFiles;
 }
 
-function generateSampleDomainInfo(): DomainInfo[] {
-  return [
-    {
-      domain: "app.example.com",
-      requests: 78,
-      totalSize: 12400000,
-      avgResponseTime: 180,
-      protocols: ["http/2", "http/3"],
-    },
-    {
-      domain: "cdn.example.com",
-      requests: 156,
-      totalSize: 89600000,
-      avgResponseTime: 95,
-      protocols: ["http/2", "http/3"],
-    },
-    {
-      domain: "api.example.com",
-      requests: 89,
-      totalSize: 4200000,
-      avgResponseTime: 220,
-      protocols: ["http/2"],
-    },
-    {
-      domain: "assets.example.com",
-      requests: 67,
-      totalSize: 45800000,
-      avgResponseTime: 340,
-      protocols: ["http/2", "http/3"],
-    },
-    {
-      domain: "models.example.com",
-      requests: 52,
-      totalSize: 248900000,
-      avgResponseTime: 2800,
-      protocols: ["http/3"],
-    },
-    {
-      domain: "textures.example.com",
-      requests: 43,
-      totalSize: 156700000,
-      avgResponseTime: 1200,
-      protocols: ["http/2", "http/3"],
-    },
-    {
-      domain: "audio.example.com",
-      requests: 28,
-      totalSize: 89400000,
-      avgResponseTime: 1800,
-      protocols: ["http/3"],
-    },
-    {
-      domain: "fonts.example.com",
-      requests: 15,
-      totalSize: 2800000,
-      avgResponseTime: 150,
-      protocols: ["http/2", "http/3"],
-    },
-    {
-      domain: "analytics.example.com",
-      requests: 12,
-      totalSize: 450000,
-      avgResponseTime: 280,
-      protocols: ["http/2"],
-    },
-    {
-      domain: "static.example.com",
-      requests: 7,
-      totalSize: 1200000,
-      avgResponseTime: 120,
-      protocols: ["http/2"],
-    },
-  ];
-}
-
-function generateSampleProtocolInfo(): ProtocolInfo[] {
-  return [
-    {
-      protocol: "http/3",
-      requests: 298,
-      totalSize: 456700000,
-      avgLatency: 85,
-      domains: [
-        "cdn.example.com",
-        "models.example.com",
-        "assets.example.com",
-        "textures.example.com",
-        "audio.example.com",
-        "fonts.example.com",
-      ],
-    },
-    {
-      protocol: "http/2",
-      requests: 234,
-      totalSize: 89400000,
-      avgLatency: 120,
-      domains: [
-        "app.example.com",
-        "api.example.com",
-        "cdn.example.com",
-        "assets.example.com",
-        "analytics.example.com",
-        "static.example.com",
-      ],
-    },
-    {
-      protocol: "http/1.1",
-      requests: 15,
-      totalSize: 2100000,
-      avgLatency: 280,
-      domains: ["legacy.example.com"],
-    },
-  ];
-}
-
 export function generateComplexSampleData(): ComplexPerformanceData {
+  const networkRequests = generateSampleNetworkRequests();
   return {
     traceEvents: generateSampleTraceEvents(),
     metadata: {
@@ -556,11 +445,12 @@ export function generateComplexSampleData(): ComplexPerformanceData {
       "timeline-duration": 45000000, // 45 seconds in microseconds
     },
     categories: ["loading", "navigation", "scripting", "rendering", "painting", "wasm", "webgl", "gpu", "v8"],
-    networkRequests: generateSampleNetworkRequests(),
+    networkRequests,
     wasmModules: generateSampleWasmModules(),
     glbFiles: generateSampleGLBFiles(),
-    domains: generateSampleDomainInfo(),
-    protocols: generateSampleProtocolInfo(),
+    // Derived from the same requests, so every view of the sample agrees.
+    domains: generateDomainInfoFromRealRequests(networkRequests),
+    protocols: generateProtocolInfoFromRealRequests(networkRequests),
   };
 }
 

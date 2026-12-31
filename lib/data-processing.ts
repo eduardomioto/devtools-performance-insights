@@ -6,6 +6,7 @@ import type {
   DomainInfo,
   ProtocolInfo,
 } from "@/types/profiling-type";
+import { getTraceWindow } from "@/lib/timeline";
 
 export function processRealPerformanceData(rawData: any): ComplexPerformanceData {
   console.log("Processing real Chrome DevTools data:", rawData);
@@ -22,7 +23,7 @@ export function processRealPerformanceData(rawData: any): ComplexPerformanceData
   console.log("Categories found:", categories);
 
   // Process network requests from REAL trace events
-  const networkRequests = extractNetworkRequestsFromTraceEvents(traceEvents);
+  const networkRequests = extractNetworkRequestsFromTraceEvents(traceEvents, getTraceWindow(traceEvents).originUs);
   console.log(`Extracted ${networkRequests.length} network requests`);
 
   // Process WASM modules from REAL trace events
@@ -52,7 +53,7 @@ export function processRealPerformanceData(rawData: any): ComplexPerformanceData
 }
 
 // ENHANCED NETWORK REQUEST EXTRACTION
-function extractNetworkRequestsFromTraceEvents(traceEvents: any[]): NetworkRequest[] {
+function extractNetworkRequestsFromTraceEvents(traceEvents: any[], originUs = 0): NetworkRequest[] {
   const requestMap = new Map();
   const resourceSizeMap = new Map();
 
@@ -120,6 +121,16 @@ function extractNetworkRequestsFromTraceEvents(traceEvents: any[]): NetworkReque
           const request = requestMap.get(requestId);
 
           // Update request properties based on event type
+          if (
+            (event.name === "ResourceSendRequest" || event.name === "ResourceWillSendRequest") &&
+            typeof event.ts === "number"
+          ) {
+            request._sendTs = Math.min(request._sendTs ?? Infinity, event.ts);
+          }
+          if (event.name === "ResourceFinish" && typeof event.ts === "number") {
+            request._finishTs = Math.max(request._finishTs ?? 0, event.ts);
+          }
+
           if (event.name === "ResourceSendRequest") {
             request.method = data.requestMethod || request.method;
             request.priority = data.priority || request.priority;
@@ -174,7 +185,16 @@ function extractNetworkRequestsFromTraceEvents(traceEvents: any[]): NetworkReque
     }
   });
 
-  const extractedRequests = Array.from(requestMap.values());
+  const extractedRequests: NetworkRequest[] = Array.from(requestMap.values()).map((request: any) => {
+    const { _sendTs, _finishTs, ...rest } = request;
+    if (typeof _sendTs === "number" && Number.isFinite(_sendTs)) {
+      rest.startTime = Math.max(0, (_sendTs - originUs) / 1000);
+      if (typeof _finishTs === "number" && _finishTs > _sendTs) {
+        rest.duration = Math.max(rest.duration, (_finishTs - _sendTs) / 1000);
+      }
+    }
+    return rest;
+  });
   console.log(`Extracted ${extractedRequests.length} unique network requests`);
 
   return extractedRequests;
@@ -395,7 +415,7 @@ function extractGLBFilesFromTraceEvents(traceEvents: any[]): GLBFile[] {
   return extractedFiles;
 }
 
-function generateDomainInfoFromRealRequests(requests: NetworkRequest[]): DomainInfo[] {
+export function generateDomainInfoFromRealRequests(requests: NetworkRequest[]): DomainInfo[] {
   const domainMap = new Map();
 
   requests.forEach((request) => {
@@ -426,7 +446,7 @@ function generateDomainInfoFromRealRequests(requests: NetworkRequest[]): DomainI
   }));
 }
 
-function generateProtocolInfoFromRealRequests(requests: NetworkRequest[]): ProtocolInfo[] {
+export function generateProtocolInfoFromRealRequests(requests: NetworkRequest[]): ProtocolInfo[] {
   const protocolMap = new Map();
 
   requests.forEach((request) => {

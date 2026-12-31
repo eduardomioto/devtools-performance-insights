@@ -1,24 +1,38 @@
 import type { ComplexPerformanceData } from "@/types/profiling-type";
 
+export interface ScorePenalty {
+  /** What was found, e.g. "10 WASM modules compile for more than 100 ms". */
+  label: string;
+  points: number;
+}
+
+/** Every rule that took points off the score, largest first. Same rules as the /scoring page. */
+export function getScoreBreakdown(data: ComplexPerformanceData): ScorePenalty[] {
+  if (!data) return [];
+  const slowWasm = data.wasmModules.filter((mod) => mod.compileTime > 100).length;
+  const bigGlb = data.glbFiles.filter((file) => file.size > 1000000).length;
+  const slowRequests = data.networkRequests.filter((req) => req.duration > 1000).length;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+  const penalties: ScorePenalty[] = [
+    {
+      label: `${plural(slowWasm, "WASM module compiles", "WASM modules compile")} for more than 100 ms`,
+      points: slowWasm * 5,
+    },
+    { label: `${plural(bigGlb, "3D model is", "3D models are")} larger than 1 MB`, points: bigGlb * 10 },
+    {
+      label: `${data.networkRequests.length} requests, more than the 100 budget`,
+      points: data.networkRequests.length > 100 ? 15 : 0,
+    },
+    { label: `${plural(slowRequests, "request takes", "requests take")} longer than 1 s`, points: slowRequests * 2 },
+  ];
+  return penalties.filter((p) => p.points > 0).sort((a, b) => b.points - a.points);
+}
+
 export function getPerformanceScore(data: ComplexPerformanceData): number {
   if (!data) return 0;
-
-  let score = 100;
-
-  // Penalize for slow WASM compilation
-  const wasmPenalty = data.wasmModules.reduce((acc, mod) => acc + (mod.compileTime > 100 ? 5 : 0), 0);
-
-  // Penalize for large GLB files
-  const glbPenalty = data.glbFiles.reduce((acc, file) => acc + (file.size > 1000000 ? 10 : 0), 0);
-
-  // Penalize for too many requests
-  const requestsPenalty = data.networkRequests.length > 100 ? 15 : 0;
-
-  // Penalize for slow network requests
-  const slowRequestsPenalty = data.networkRequests.filter((req) => req.duration > 1000).length * 2;
-
-  score = Math.max(0, score - wasmPenalty - glbPenalty - requestsPenalty - slowRequestsPenalty);
-  return Math.round(score);
+  const lost = getScoreBreakdown(data).reduce((sum, p) => sum + p.points, 0);
+  return Math.round(Math.max(0, 100 - lost));
 }
 
 export function getScoreColor(score: number): string {

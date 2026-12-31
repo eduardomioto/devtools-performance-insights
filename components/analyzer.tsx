@@ -6,7 +6,6 @@ import { DashboardHeader } from "@/components/dashboard-header";
 import { UploadSection } from "@/components/upload-section";
 import { PerformanceStats } from "@/components/performance-stats";
 import { CriticalIssuesAlert } from "@/components/critical-issues-alert";
-import { ProtocolDomainOverview } from "@/components/protocol-domain-overview";
 import { AnalysisTabs } from "@/components/analysis-tabs";
 import { ResetSection } from "@/components/reset-section";
 import { Sponsor } from "@/components/sponsor";
@@ -38,7 +37,6 @@ export function Analyzer() {
               <h1 className="sr-only">Performance profile analysis</h1>
               <PerformanceStats data={performanceData} />
               <CriticalIssuesAlert data={performanceData} onViewDetails={() => setActiveTab("issues")} />
-              <ProtocolDomainOverview data={performanceData} />
               <AnalysisTabs data={performanceData} activeTab={activeTab} onTabChange={setActiveTab} />
               <ResetSection requestCount={performanceData.networkRequests.length} onReset={resetData} />
             </div>

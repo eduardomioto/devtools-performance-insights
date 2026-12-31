@@ -1,337 +1,328 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Bar, BarChart, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from "recharts";
-import { Wifi, Globe, Zap, Clock, TrendingUp, AlertTriangle } from "lucide-react";
+import type { ReactNode } from "react";
+import { AlertTriangle } from "lucide-react";
+import { ChartCard, DataTable, LegendItem } from "@/components/charts/chart-card";
+import { TipRows, useHoverTip } from "@/components/charts/hover-tip";
+import { chart } from "@/lib/chart-theme";
+import { formatBytes, formatCount, formatMs, formatMsTick, niceTicks, tickAlignClass } from "@/lib/format";
+import type { ComplexPerformanceData, NetworkRequest } from "@/types/profiling-type";
 
-interface ProtocolAnalysisProps {
-  data: any;
+const ORDER = ["http/1.0", "http/1.1", "h2", "http/2", "h3", "http/3"];
+const LABEL: Record<string, string> = {
+  "http/1.0": "HTTP/1.0",
+  "http/1.1": "HTTP/1.1",
+  h2: "HTTP/2",
+  "http/2": "HTTP/2",
+  h3: "HTTP/3",
+  "http/3": "HTTP/3",
+};
+const label = (p: string) => LABEL[p.toLowerCase()] ?? p.toUpperCase();
+const rank = (p: string) => ORDER.indexOf(p.toLowerCase());
+
+function quantile(sorted: number[], q: number) {
+  if (sorted.length === 0) return 0;
+  const i = (sorted.length - 1) * q;
+  const lo = Math.floor(i);
+  const hi = Math.ceil(i);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo);
 }
 
-export default function ProtocolAnalysis({ data }: ProtocolAnalysisProps) {
-  // Protocol efficiency metrics
-  const protocolEfficiency = data.protocols.map((protocol: any) => ({
-    protocol: protocol.protocol,
-    efficiency: (protocol.totalSize / protocol.avgLatency / 1000).toFixed(2), // KB per ms
-    requests: protocol.requests,
-    avgLatency: protocol.avgLatency,
-    totalSizeMB: (protocol.totalSize / 1024 / 1024).toFixed(1),
-    domains: protocol.domains.length,
-  }));
+export default function ProtocolAnalysis({ data }: { data: ComplexPerformanceData }) {
+  const { show, hide, node } = useHoverTip();
+  const requests = data.networkRequests;
 
-  // Domain performance by protocol
-  const domainProtocolData = data.domains.map((domain: any) => ({
-    domain: domain.domain.replace(".example.com", ""),
-    http1: domain.protocols.includes("http/1.1") ? domain.requests * 0.1 : 0,
-    http2: domain.protocols.includes("http/2") ? domain.requests * 0.4 : 0,
-    http3: domain.protocols.includes("http/3") ? domain.requests * 0.5 : 0,
-    totalRequests: domain.requests,
-    avgResponse: domain.avgResponseTime,
-  }));
+  // protocols present, in version order, each with one step of the ordinal ramp
+  const protocols = [...new Set(requests.map((r) => r.protocol))].sort((a, b) => rank(a) - rank(b));
+  const color = (p: string) => {
+    const i = protocols.indexOf(p);
+    if (protocols.length <= 1) return chart.accent;
+    return chart.ordinal3[Math.round((i / (protocols.length - 1)) * (chart.ordinal3.length - 1))];
+  };
 
-  // Connection multiplexing analysis
-  const multiplexingData = [
-    {
-      protocol: "HTTP/1.1",
-      maxConnections: 6,
-      efficiency: 30,
-      color: "#e5484d",
-    },
-    { protocol: "HTTP/2", maxConnections: 1, efficiency: 85, color: "#f5a524" },
-    { protocol: "HTTP/3", maxConnections: 1, efficiency: 95, color: "#4cc38a" },
-  ];
-
-  // Request priority analysis
-  const priorityData = data.networkRequests.reduce((acc: any, req: any) => {
-    const key = `${req.protocol}-${req.priority}`;
-    acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
-
-  const priorityChartData = Object.entries(priorityData).map(([key, count]) => {
-    const [protocol, priority] = key.split("-");
-    return { protocol, priority, count };
+  // request duration spread per protocol
+  const spread = protocols.map((p) => {
+    const d = requests
+      .filter((r) => r.protocol === p)
+      .map((r) => r.duration)
+      .sort((a, b) => a - b);
+    return { protocol: p, count: d.length, p50: quantile(d, 0.5), p90: quantile(d, 0.9) };
   });
+  const spreadTicks = niceTicks(Math.max(...spread.map((s) => s.p90), 1), 5);
+  const spreadMax = spreadTicks[spreadTicks.length - 1] || 1;
+  const sx = (ms: number) => `${(ms / spreadMax) * 100}%`;
+
+  // real requests per domain and protocol
+  const byDomain = new Map<string, Record<string, number>>();
+  for (const r of requests) {
+    const row = byDomain.get(r.domain) ?? {};
+    row[r.protocol] = (row[r.protocol] ?? 0) + 1;
+    byDomain.set(r.domain, row);
+  }
+  const domainRows = [...byDomain.entries()]
+    .map(([domain, counts]) => ({ domain, counts, total: Object.values(counts).reduce((a, b) => a + b, 0) }))
+    .sort((a, b) => b.total - a.total);
+  const domainMax = domainRows[0]?.total || 1;
+
+  // priority x protocol
+  const priorities = [...new Set(requests.map((r) => r.priority))];
+  const count = (pred: (r: NetworkRequest) => boolean) => requests.filter(pred).length;
+
+  const legend = protocols.map((p) => <LegendItem key={p} color={color(p)} label={label(p)} />);
+  const h1 = requests.filter((r) => /^http\/1/i.test(r.protocol));
+  const h1Domains = new Set(h1.map((r) => r.domain));
+  const slowDomains = data.domains.filter((d) => d.avgResponseTime > 1000);
+
+  if (requests.length === 0) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">No network requests in this profile.</p>;
+  }
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* Protocol Overview Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {data.protocols.map((protocol: any, index: number) => (
-          <Card key={protocol.protocol} className="border-border bg-card">
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm text-neutral-100 sm:text-base">
-                <Wifi className="h-4 w-4 sm:h-5 sm:w-5" />
-                {protocol.protocol.toUpperCase()}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 text-sm">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <ChartCard
+          title="Request duration by protocol"
+          description="Median and 90th percentile. The line runs from the typical request to the slow tail."
+          legend={
+            <>
+              <LegendItem shape="dot" color={chart.contextLight} label="Median" />
+              <LegendItem shape="dot" color={chart.accent} label="90th percentile" />
+            </>
+          }
+          table={
+            <DataTable
+              caption="Request duration by protocol"
+              columns={[
+                { label: "Protocol" },
+                { label: "Requests", align: "right" },
+                { label: "Median", align: "right" },
+                { label: "90th percentile", align: "right" },
+              ]}
+              rows={spread.map((s) => [label(s.protocol), formatCount(s.count), formatMs(s.p50), formatMs(s.p90)])}
+            />
+          }
+        >
+          <div className="space-y-4">
+            {spread.map((s) => (
+              <div key={s.protocol} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-4 text-[13px]">
                 <div>
-                  <p className="text-neutral-400">Requests</p>
-                  <p className="text-lg font-medium text-neutral-100">{protocol.requests}</p>
+                  <div className="text-neutral-200">{label(s.protocol)}</div>
+                  <div className="num text-xs text-muted-foreground">{formatCount(s.count)} requests</div>
                 </div>
-                <div>
-                  <p className="text-neutral-400">Avg Latency</p>
-                  <p className="text-lg font-medium text-neutral-100">{protocol.avgLatency}ms</p>
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-1 text-sm text-neutral-400">Total Size</p>
-                <p className="font-medium text-neutral-100">{(protocol.totalSize / 1024 / 1024).toFixed(1)}MB</p>
-                <Progress
-                  value={(protocol.totalSize / Math.max(...data.protocols.map((p: any) => p.totalSize))) * 100}
-                  className="mt-1"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-1">
-                {protocol.domains.slice(0, 3).map((domain: string) => (
-                  <Badge key={domain} variant="outline" className="border-border text-xs text-neutral-300">
-                    {domain.replace(".example.com", "")}
-                  </Badge>
-                ))}
-                {protocol.domains.length > 3 && (
-                  <Badge variant="outline" className="border-border text-xs text-neutral-300">
-                    +{protocol.domains.length - 3}
-                  </Badge>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-        {/* Protocol Efficiency Comparison */}
-        <Card className="border-border bg-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-neutral-100">
-              <TrendingUp className="h-5 w-5" />
-              Protocol Efficiency
-            </CardTitle>
-            <CardDescription className="text-neutral-400">Data throughput per latency unit (KB/ms)</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ChartContainer
-              config={{
-                efficiency: { label: "Efficiency (KB/ms)", color: "#f5a524" },
-                avgLatency: { label: "Avg Latency (ms)", color: "#e5484d" },
-              }}
-              className="h-[200px] sm:h-[300px]"
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={protocolEfficiency}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1f1f22" />
-                  <XAxis dataKey="protocol" stroke="#85858b" fontSize={12} />
-                  <YAxis stroke="#85858b" fontSize={12} />
-                  <ChartTooltip
-                    content={<ChartTooltipContent />}
-                    contentStyle={{
-                      backgroundColor: "#111113",
-                      border: "1px solid #475569",
-                      borderRadius: "8px",
+                <div
+                  className="relative h-8"
+                  onPointerMove={(e) =>
+                    show(
+                      e,
+                      <TipRows
+                        title={label(s.protocol)}
+                        rows={[
+                          { label: "median", value: formatMs(s.p50) },
+                          { label: "90th percentile", value: formatMs(s.p90) },
+                        ]}
+                      />
+                    )
+                  }
+                  onPointerLeave={hide}
+                >
+                  <span className="absolute inset-x-0 top-1/2 h-px" style={{ backgroundColor: chart.grid }} />
+                  <span
+                    className="absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full"
+                    style={{
+                      left: sx(s.p50),
+                      width: `calc(${sx(s.p90)} - ${sx(s.p50)})`,
+                      backgroundColor: chart.contextLight,
                     }}
                   />
-                  <Bar dataKey="efficiency" fill="#f5a524" />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartContainer>
-          </CardContent>
-        </Card>
-
-        {/* Connection Multiplexing */}
-        <Card className="border-border bg-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-neutral-100">
-              <Zap className="h-5 w-5" />
-              Connection Multiplexing
-            </CardTitle>
-            <CardDescription className="text-neutral-400">Protocol efficiency and connection limits</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {multiplexingData.map((item) => (
-                <div key={item.protocol} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <div className="h-3 w-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-sm font-medium text-neutral-100">{item.protocol}</span>
-                    </div>
-                    <div className="text-right text-sm">
-                      <p className="text-neutral-100">{item.efficiency}% efficient</p>
-                      <p className="text-neutral-400">
-                        {item.maxConnections} connection
-                        {item.maxConnections > 1 ? "s" : ""}
-                      </p>
-                    </div>
-                  </div>
-                  <Progress value={item.efficiency} className="h-2" />
+                  <span
+                    className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2"
+                    style={{
+                      left: sx(s.p50),
+                      backgroundColor: chart.contextLight,
+                      ["--tw-ring-color" as string]: chart.surface,
+                    }}
+                  />
+                  <span
+                    className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2"
+                    style={{
+                      left: sx(s.p90),
+                      backgroundColor: chart.accent,
+                      ["--tw-ring-color" as string]: chart.surface,
+                    }}
+                  />
+                  <span
+                    className={`num absolute -top-2.5 whitespace-nowrap text-[11px] text-neutral-300 ${tickAlignClass(s.p90 / spreadMax)}`}
+                    style={{ left: sx(s.p90) }}
+                  >
+                    {formatMs(s.p90)}
+                  </span>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Domain Protocol Distribution */}
-      <Card className="border-border bg-card">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-neutral-100">
-            <Globe className="h-5 w-5" />
-            Domain Protocol Distribution
-          </CardTitle>
-          <CardDescription className="text-neutral-400">Protocol usage across different domains</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ChartContainer
-            config={{
-              http1: { label: "HTTP/1.1", color: "#e5484d" },
-              http2: { label: "HTTP/2", color: "#f5a524" },
-              http3: { label: "HTTP/3", color: "#4cc38a" },
-            }}
-            className="h-[250px] sm:h-[400px]"
-          >
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={domainProtocolData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f1f22" />
-                <XAxis dataKey="domain" stroke="#85858b" fontSize={10} angle={-45} textAnchor="end" height={60} />
-                <YAxis stroke="#85858b" fontSize={12} />
-                <ChartTooltip
-                  content={<ChartTooltipContent />}
-                  contentStyle={{
-                    backgroundColor: "#111113",
-                    border: "1px solid #475569",
-                    borderRadius: "8px",
-                  }}
-                />
-                <Bar dataKey="http1" stackId="a" fill="#e5484d" />
-                <Bar dataKey="http2" stackId="a" fill="#f5a524" />
-                <Bar dataKey="http3" stackId="a" fill="#4cc38a" />
-              </BarChart>
-            </ResponsiveContainer>
-          </ChartContainer>
-        </CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
-        {/* Request Priority Analysis */}
-        <Card className="border-border bg-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-neutral-100">
-              <Clock className="h-5 w-5" />
-              Request Priority Distribution
-            </CardTitle>
-            <CardDescription className="text-neutral-400">Priority levels across protocols</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {["high", "medium", "low"].map((priority) => {
-                const priorityRequests = data.networkRequests.filter((req: any) => req.priority === priority);
-                const percentage = (priorityRequests.length / data.networkRequests.length) * 100;
-
-                return (
-                  <div key={priority} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center space-x-2">
-                        <Badge
-                          variant="outline"
-                          className={`border-border ${
-                            priority === "high"
-                              ? "text-red-400"
-                              : priority === "medium"
-                                ? "text-yellow-400"
-                                : "text-green-400"
-                          }`}
-                        >
-                          {priority.toUpperCase()}
-                        </Badge>
-                        <span className="text-sm text-neutral-300">{priorityRequests.length} requests</span>
-                      </div>
-                      <span className="text-sm text-neutral-400">{percentage.toFixed(1)}%</span>
-                    </div>
-                    <Progress value={percentage} className="h-2" />
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Protocol Performance Issues */}
-        <Card className="border-border bg-card">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-neutral-100">
-              <AlertTriangle className="h-5 w-5" />
-              Protocol Issues
-            </CardTitle>
-            <CardDescription className="text-neutral-400">
-              Identified protocol-related performance issues
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {data.protocols.some((p: any) => p.protocol === "http/1.1") && (
-                <div className="rounded-lg border border-border bg-white/[0.02] p-3">
-                  <div className="mb-2 flex items-center space-x-2">
-                    <AlertTriangle className="h-4 w-4 text-red-400" />
-                    <h4 className="font-medium text-red-400">HTTP/1.1 Usage Detected</h4>
-                  </div>
-                  <p className="text-sm text-neutral-300">
-                    {data.protocols.find((p: any) => p.protocol === "http/1.1")?.requests} requests still using HTTP/1.1
-                  </p>
-                  <p className="mt-1 text-xs text-neutral-300">
-                    Consider upgrading to HTTP/2 or HTTP/3 for better performance
-                  </p>
-                </div>
-              )}
-
-              {data.domains.some((d: any) => d.avgResponseTime > 1000) && (
-                <div className="rounded-lg border border-border bg-white/[0.02] p-3">
-                  <div className="mb-2 flex items-center space-x-2">
-                    <Clock className="h-4 w-4 text-yellow-400" />
-                    <h4 className="font-medium text-yellow-400">High Latency Domains</h4>
-                  </div>
-                  <p className="text-sm text-neutral-300">
-                    {data.domains.filter((d: any) => d.avgResponseTime > 1000).length} domains with &gt;1s response time
-                  </p>
-                  <p className="mt-1 text-xs text-neutral-300">
-                    Consider CDN optimization or server location improvements
-                  </p>
-                </div>
-              )}
-
-              {data.networkRequests.length > 100 && (
-                <div className="rounded-lg border border-border bg-white/[0.02] p-3">
-                  <div className="mb-2 flex items-center space-x-2">
-                    <Wifi className="h-4 w-4 text-orange-400" />
-                    <h4 className="font-medium text-orange-400">High Request Count</h4>
-                  </div>
-                  <p className="text-sm text-neutral-300">{data.networkRequests.length} total requests detected</p>
-                  <p className="mt-1 text-xs text-neutral-300">Consider request bundling and resource optimization</p>
-                </div>
-              )}
-
-              <div className="rounded-lg border border-border bg-white/[0.03] p-3">
-                <div className="mb-2 flex items-center space-x-2">
-                  <TrendingUp className="h-4 w-4 text-neutral-200" />
-                  <h4 className="font-medium text-neutral-200">Protocol Recommendations</h4>
-                </div>
-                <ul className="space-y-1 text-sm text-neutral-300">
-                  <li>• Migrate remaining HTTP/1.1 requests to HTTP/2+</li>
-                  <li>• Implement HTTP/3 for improved performance</li>
-                  <li>• Use connection coalescing where possible</li>
-                  <li>• Optimize request prioritization</li>
-                </ul>
+              </div>
+            ))}
+            <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4">
+              <div />
+              <div className="relative h-5 border-t" style={{ borderColor: chart.axis }}>
+                {spreadTicks.map((t) => (
+                  <span
+                    key={t}
+                    className={`num absolute top-1.5 whitespace-nowrap text-[11px] text-muted-foreground ${tickAlignClass(t / spreadMax)}`}
+                    style={{ left: sx(t) }}
+                  >
+                    {formatMsTick(t)}
+                  </span>
+                ))}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </ChartCard>
+
+        <ChartCard title="Findings" description="What the protocol mix means for this page.">
+          <ul className="space-y-4 text-[13px]">
+            {h1.length > 0 ? (
+              <Finding warn title={`${formatCount(h1.length)} requests still use HTTP/1.1`}>
+                From {h1Domains.size} {h1Domains.size === 1 ? "domain" : "domains"}:{" "}
+                {[...h1Domains].slice(0, 3).join(", ")}
+                {h1Domains.size > 3 ? "…" : ""}. Chrome opens at most 6 connections per host on HTTP/1.1, so these queue
+                behind each other. Enabling HTTP/2 or HTTP/3 on those servers lets them share one connection.
+              </Finding>
+            ) : (
+              <Finding title="No HTTP/1.1 requests">Every request uses HTTP/2 or newer.</Finding>
+            )}
+            {slowDomains.length > 0 && (
+              <Finding
+                warn
+                title={`${slowDomains.length} ${slowDomains.length === 1 ? "domain answers" : "domains answer"} slower than 1 s on average`}
+              >
+                {slowDomains
+                  .slice(0, 3)
+                  .map((d) => `${d.domain} (${formatMs(d.avgResponseTime)})`)
+                  .join(", ")}
+                . Check server response time and caching for these hosts.
+              </Finding>
+            )}
+            <Finding
+              title={`${formatCount(requests.length)} requests, ${formatBytes(requests.reduce((s, r) => s + r.size, 0))} transferred`}
+            >
+              Fewer, larger requests usually beat many small ones on HTTP/1.1. On HTTP/2 and HTTP/3 the request count
+              matters less than the total bytes and the critical path.
+            </Finding>
+          </ul>
+        </ChartCard>
       </div>
+
+      <ChartCard
+        title="Protocols per domain"
+        description="How many requests each domain served over each HTTP version, from the requests in the profile."
+        legend={legend}
+        table={
+          <DataTable
+            caption="Requests per domain and protocol"
+            columns={[
+              { label: "Domain" },
+              ...protocols.map((p) => ({ label: label(p), align: "right" as const })),
+              { label: "Total", align: "right" },
+            ]}
+            rows={domainRows.map((d) => [
+              d.domain,
+              ...protocols.map((p) => formatCount(d.counts[p] ?? 0)),
+              formatCount(d.total),
+            ])}
+          />
+        }
+      >
+        <div className="space-y-2">
+          {domainRows.map((d) => (
+            <div
+              key={d.domain}
+              className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-4 text-[13px] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]"
+            >
+              <span className="truncate text-neutral-200" title={d.domain}>
+                {d.domain}
+              </span>
+              <div className="relative mr-12 h-3.5">
+                <div
+                  className="absolute inset-y-0 left-0 flex gap-[2px]"
+                  style={{ width: `${(d.total / domainMax) * 100}%` }}
+                >
+                  {protocols.map((p, i) => {
+                    const v = d.counts[p] ?? 0;
+                    if (!v) return null;
+                    return (
+                      <span
+                        key={p}
+                        className={i === protocols.length - 1 ? "h-full rounded-r-[4px]" : "h-full"}
+                        style={{ flexGrow: v, flexBasis: 0, minWidth: 2, backgroundColor: color(p) }}
+                        onPointerMove={(e) =>
+                          show(
+                            e,
+                            <TipRows
+                              title={d.domain}
+                              rows={protocols.map((pp) => ({
+                                label: label(pp),
+                                value: formatCount(d.counts[pp] ?? 0),
+                                color: color(pp),
+                              }))}
+                            />
+                          )
+                        }
+                        onPointerLeave={hide}
+                      />
+                    );
+                  })}
+                </div>
+                <span
+                  className="num absolute top-1/2 -translate-y-1/2 pl-2 text-xs text-neutral-300"
+                  style={{ left: `${(d.total / domainMax) * 100}%` }}
+                >
+                  {formatCount(d.total)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </ChartCard>
+
+      <ChartCard
+        title="Priority by protocol"
+        description="Request counts by the priority Chrome assigned and the protocol used."
+      >
+        <DataTable
+          caption="Requests by priority and protocol"
+          columns={[
+            { label: "Priority" },
+            ...protocols.map((p) => ({ label: label(p), align: "right" as const })),
+            { label: "Total", align: "right" },
+          ]}
+          rows={priorities.map((pr) => [
+            <span key="p" className="capitalize">
+              {pr}
+            </span>,
+            ...protocols.map((p) => formatCount(count((r) => r.priority === pr && r.protocol === p))),
+            formatCount(count((r) => r.priority === pr)),
+          ])}
+        />
+      </ChartCard>
+      {node}
     </div>
+  );
+}
+
+function Finding({ title, warn, children }: { title: string; warn?: boolean; children: ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      {warn ? (
+        <AlertTriangle
+          className="mt-0.5 h-4 w-4 shrink-0 text-[#f5c451]"
+          strokeWidth={1.5}
+          aria-label="Needs attention"
+        />
+      ) : (
+        <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-neutral-500" />
+      )}
+      <div>
+        <p className="text-neutral-100">{title}</p>
+        <p className="mt-1 leading-relaxed text-muted-foreground">{children}</p>
+      </div>
+    </li>
   );
 }

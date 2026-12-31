@@ -19,6 +19,8 @@ export interface NetworkRequest {
   duration: number;
   type: string;
   priority: string;
+  /** Start of the request in ms from the start of the recording, when the profile has it. */
+  startTime?: number;
 }
 
 export interface WasmModule {
