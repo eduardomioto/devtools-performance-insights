@@ -1,0 +1,39 @@
+name: Analyzer performance issue
+description: The analyzer itself is slow, freezes or uses too much memory.
+title: "perf: "
+labels: ["performance", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: This form is about the speed of PerfAnalyzer itself. If the profile you analyzed shows a slow *site*, the recommendations tab is the place to look.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What is slow?
+      placeholder: Loading a 40 MB profile freezes the tab for about 20 seconds before the dashboard appears.
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Profile size and approximate number of requests
+      placeholder: 40 MB, ~1,200 requests
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, OS and device
+      placeholder: Chrome 143, Windows 11, 16 GB RAM
+    validations:
+      required: true
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Measurements
+      description: If you profiled PerfAnalyzer with DevTools, share the long tasks or the heaviest functions you saw.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, a link to the profile (without private data), ideas for a fix.

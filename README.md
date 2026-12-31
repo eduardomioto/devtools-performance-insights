@@ -1,284 +1,122 @@
-# Devtools Performance Insights
+<div align="center">
 
-A comprehensive Next.js application for analyzing complex Chrome DevTools performance profiles, with specialized support for WebAssembly (WASM), 3D models (GLB), HTTP/2-3 protocols, and multi-domain architectures.
+<img src="public/logo_transparent.svg" alt="" width="56" height="56" />
 
-<img width="1318" height="843" alt="image" src="https://github.com/user-attachments/assets/b9811a22-7a6d-47b1-a5a2-6a21cde6f20d" />
+# PerfAnalyzer · DevTools Performance Insights
 
+**Find where your page spends its milliseconds.**
 
+Drop a Chrome DevTools performance profile and see which request, WebAssembly module or 3D model slows the page down, with a score, a ranked list of issues and fixes you can apply.
 
-## 🛡️ Security
+[![CI](https://github.com/eduardomioto/devtools-performance-insights/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eduardomioto/devtools-performance-insights/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/eduardomioto/devtools-performance-insights/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/eduardomioto/devtools-performance-insights/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-black.svg)](CONTRIBUTING.md)
 
-[![Snyk Security](https://snyk.io/test/github/eduardomioto/chrome-performance-analyzer/badge.svg)](https://snyk.io/test/github/eduardomioto/devtools-performance-insights)
-[![Security Rating](https://img.shields.io/badge/security-A+-brightgreen.svg)](https://github.com/eduardomioto/devtools-performance-insights/security)
+[**Open the app →**](https://www.perfinsights.link) · [Articles](https://www.perfinsights.link/articles) · [How to record a profile](https://www.perfinsights.link/how-to-record) · [Report a bug](https://github.com/eduardomioto/devtools-performance-insights/issues/new/choose)
 
-We take security seriously. This project uses **Snyk** for comprehensive security scanning:
-- 🔍 **Dependency Scanning**: Continuous monitoring of npm packages
-- 📝 **Code Analysis**: Static analysis for security vulnerabilities  
-- 🐳 **Container Security**: Docker image vulnerability scanning
-- 🏗️ **Infrastructure**: Security configuration validation
+</div>
 
-[View Security Policy →](SECURITY.md) | [Security Scanning Details →](docs/SECURITY_SCANNING.md)
+<img width="1318" height="843" alt="PerfAnalyzer dashboard showing the performance score, request waterfall and analysis tabs" src="https://github.com/user-attachments/assets/b9811a22-7a6d-47b1-a5a2-6a21cde6f20d" />
 
-## 🚀 Features
+## Why
 
-- **Complex Profile Analysis**: Parse and analyze Chrome DevTools performance profiles
-- **WebAssembly Support**: Detailed WASM compilation and execution metrics
-- **3D Model Analysis**: GLB/GLTF file complexity and loading performance
-- **Protocol Comparison**: HTTP/1.1, HTTP/2, and HTTP/3 performance analysis
-- **Multi-Domain Architecture**: Cross-domain resource and DNS analysis
-- **Interactive Charts**: Advanced visualizations with Recharts
-- **Mobile-Responsive**: Optimized for desktop and mobile devices
-- **Dark Theme**: Professional dark UI optimized for performance analysis
+The DevTools Performance panel records everything, but it does not tell you what to fix first. PerfAnalyzer reads the exported profile and answers three questions:
 
-## 📋 Prerequisites
+1. **How bad is it?** A 0–100 score built from documented rules ([scoring](https://www.perfinsights.link/scoring)).
+2. **What is the cause?** Slow requests, heavy WASM compilation, oversized GLB models, HTTP/1.1 bottlenecks and domain sprawl, ranked by impact.
+3. **What do I change?** Concrete recommendations with code examples.
 
-- Node.js 18.0 or higher
-- npm, yarn, or pnpm package manager
-- Modern web browser with JavaScript enabled
+**Your profile never leaves your browser.** The file is parsed client-side. There is no upload, no server-side storage and no database.
 
-## 🛠️ Installation & Setup
+## Features
 
-1. **Clone the repository**
-   
-   ```bash
-   git clone <repository-url>
-   cd chrome-performance-analyzer
-   ```
+- **Profile parsing**: Chrome DevTools trace events, network requests, timings and main-thread activity.
+- **WebAssembly**: compile, instantiate and load time per module.
+- **3D models**: GLB/GLTF weight and loading cost.
+- **Protocols**: HTTP/1.1, HTTP/2 and HTTP/3 side by side.
+- **Domains**: requests and latency per origin.
+- **Issues and recommendations**: grouped by severity, each with a suggested fix.
+- **Learn the metrics**: [14 articles](https://www.perfinsights.link/articles) on LCP, INP, CLS, TTFB, TBT, long tasks, WASM, GLB and more, with official thresholds.
+- **Sample profile**: try every view without recording anything.
 
-2. **Install dependencies**
-   
-   ```bash
-   yarn install
-   ```
+## Quick start
 
-3. **Run the development server**
-   
-   ```bash
-   yarn dev
-   ```
-
-4. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-## 🔒 Security Scanning
-
-This project includes comprehensive security scanning with Snyk:
+Requirements: **Node.js 20.9+** (see [`.nvmrc`](.nvmrc)) and **Yarn 1** (`corepack enable` sets it up).
 
 ```bash
-# Run security audit locally
-yarn audit
-
-# Check for vulnerabilities with Snyk (requires Snyk CLI)
-yarn snyk test
-
-# Monitor project for new vulnerabilities
-yarn snyk monitor
+git clone https://github.com/eduardomioto/devtools-performance-insights.git
+cd devtools-performance-insights
+yarn install
+yarn dev
 ```
 
-### Automated Security Checks
-- ✅ **Every Push**: Dependency and code vulnerability scanning
-- ✅ **Every PR**: Delta security analysis for new changes  
-- ✅ **Daily**: Comprehensive security audit
-- ✅ **Container**: Docker image security scanning
-- ✅ **IaC**: Infrastructure configuration security
+Open http://localhost:3000, then load the sample or drop a profile exported from DevTools ([how to record one](https://www.perfinsights.link/how-to-record)).
 
-## 📊 How to Use
+### Scripts
 
-### 1. Obtaining Performance Profiles
+| Command             | What it does                               |
+| ------------------- | ------------------------------------------ |
+| `yarn dev`          | Development server with Turbopack          |
+| `yarn build`        | Production build                           |
+| `yarn start`        | Serve the production build                 |
+| `yarn lint`         | ESLint (flat config, `eslint-config-next`) |
+| `yarn type-check`   | TypeScript without emitting                |
+| `yarn format:check` | Prettier check for `.ts`/`.tsx`            |
+| `yarn format:write` | Prettier fix for `.ts`/`.tsx`              |
 
-**From Chrome DevTools:**
-1. Open Chrome DevTools (F12)
-2. Go to the **Performance** tab
-3. Click the record button (circle icon)
-4. Perform the actions you want to analyze
-5. Stop recording
-6. Click **Export** (download icon) to save as JSON
+### Configuration
 
-**Supported Profile Types:**
-- Standard web application profiles
-- WebAssembly-heavy applications
-- 3D/WebGL applications with GLB models
-- Multi-domain architectures
-- HTTP/2 and HTTP/3 enabled sites
+Only one variable, and it is optional:
 
-### 2. Uploading Profiles
+| Variable               | Default                         | Used for                                 |
+| ---------------------- | ------------------------------- | ---------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.perfinsights.link` | Canonical URLs, sitemap, Open Graph tags |
 
-- **File Upload**: Drag and drop or select JSON files up to 50MB
-- **Sample Data**: Use the "Load Complex Sample" for demonstration
+Copy [`.env.example`](.env.example) to `.env.local` to override it.
 
-### 3. Understanding the Interface
+## Tech stack
 
-The analyzer provides six main analysis views:
+Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 3 · shadcn/ui on Radix · Recharts · Geist.
 
-- **Overview**: Performance timeline and key metrics
-- **Resources**: WASM modules and 3D model analysis
-- **Protocols**: HTTP protocol performance comparison
-- **Charts**: Advanced visualizations and correlations
-- **Issues**: Identified performance problems
-- **Optimize**: Actionable recommendations with code examples
-
-## 📈 Understanding the Metrics
-
-### Performance Score (0-100)
-A composite score based on:
-- **WASM Compilation Time**: Penalties for >100ms compile times
-- **3D Model Size**: Penalties for >20MB GLB files
-- **Request Count**: Penalties for >200 network requests
-- **Protocol Efficiency**: Bonus for HTTP/3 usage
-
-**Score Ranges:**
-- 🟢 **90-100**: Excellent performance
-- 🟡 **70-89**: Good performance, minor optimizations needed
-- 🟠 **50-69**: Fair performance, significant improvements possible
-- 🔴 **0-49**: Poor performance, critical issues present
-
-### Core Web Vitals Integration
-
-The analyzer maps Chrome profile data to Core Web Vitals:
-
-- **FCP (First Contentful Paint)**: Time to first visual content
-- **LCP (Largest Contentful Paint)**: Time to largest content element
-- **FID (First Input Delay)**: Input responsiveness
-- **CLS (Cumulative Layout Shift)**: Visual stability
-- **TTFB (Time to First Byte)**: Server response time
-
-## 🔧 Configuration
-
-### Environment Variables
-
-Create a `.env.local` file for custom configuration:
-
-```env
-# Optional: Custom API endpoints
-NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
-
-# Optional: Analytics configuration
-NEXT_PUBLIC_ANALYTICS_ID=your-analytics-id
-
-# Optional: Feature flags
-NEXT_PUBLIC_ENABLE_EXPERIMENTAL_FEATURES=false
-
-# Security: Snyk configuration
-SNYK_TOKEN=your-snyk-api-token
-SNYK_ORG_ID=your-organization-id
-```
-
-## 🏗️ Architecture
-
-### Tech Stack
-
-- **Framework**: Next.js 15 with App Router
-- **UI Components**: shadcn/ui with Radix UI primitives
-- **Styling**: Tailwind CSS with custom dark theme
-- **Charts**: Recharts for data visualization
-- **Icons**: Lucide React
-- **TypeScript**: Full type safety
-- **Security**: Snyk for vulnerability scanning
-
-### Project Structure
+## Project structure
 
 ```
-chrome-performance-analyzer/
-├── app/
-│   ├── globals.css          # Global styles and theme
-│   ├── layout.tsx           # Root layout
-│   └── page.tsx             # Main application page
-├── components/
-│   ├── ui/                  # shadcn/ui components
-│   ├── advanced-performance-charts.tsx
-│   ├── complex-issues-analysis.tsx
-│   ├── advanced-recommendations.tsx
-│   ├── resource-analysis.tsx
-│   └── protocol-analysis.tsx
-├── docs/
-│   ├── performance-rules.md # Performance evaluation rules
-│   └── SECURITY_SCANNING.md # Security documentation
-├── .github/
-│   ├── workflows/           # GitHub Actions
-│   ├── FUNDING.yml          # Sponsorship configuration
-│   └── dependabot.yml      # Dependency updates
-├── public/                  # Static assets
-├── Dockerfile              # Container configuration
-├── .snyk                   # Snyk configuration
-├── README.md               # This file
-└── package.json           # Dependencies and scripts
+app/
+  page.tsx                 # Analyzer (upload + dashboard)
+  (site)/                  # Marketing and docs pages sharing one header/footer
+    landing/ articles/ how-to-record/ scoring/ faq/
+  sitemap.ts robots.ts manifest.ts opengraph-image.tsx
+components/
+  analyzer.tsx             # Client entry for the analyzer
+  charts/                  # Recharts visualisations
+  ui/                      # shadcn/ui primitives
+lib/
+  data-processing.ts       # Profile → analysis model
+  performance-utils.ts     # Scoring rules
+  articles.ts              # Article content
+  seo.ts site.ts og.tsx    # Metadata, JSON-LD, OG images
+types/                     # Profile and analysis types
 ```
 
-## 🧪 Development
+## Contributing
 
-### Running Tests
+Contributions are welcome, from typo fixes to new analyses. Start with [CONTRIBUTING.md](CONTRIBUTING.md); issues labelled [`good first issue`](https://github.com/eduardomioto/devtools-performance-insights/labels/good%20first%20issue) are a good entry point.
 
-```bash
-yarn test
-```
+Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before taking part.
 
-### Security Testing
+## Security
 
-```bash
-# Run security audit
-yarn audit
+Do not open public issues for vulnerabilities. Follow [SECURITY.md](SECURITY.md) to report them privately.
 
-# Run Snyk security scan (requires Snyk CLI)
-yarn snyk test
+## Support
 
-# Check for license issues
-yarn snyk test --print-deps
-```
+See [SUPPORT.md](SUPPORT.md) for where to ask questions and how to get help.
 
-### Building for Production
+## Sponsor
 
-```bash
-yarn build
-yarn start
-```
+Development is sponsored by [amazingfood.ai](https://amazingfood.ai). You can also support the project through [GitHub Sponsors](https://github.com/sponsors/eduardomioto).
 
-### Linting and Formatting
+## License
 
-```bash
-yarn lint
-yarn format
-```
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Development Guidelines
-
-- Follow TypeScript best practices
-- Use semantic commit messages
-- Add tests for new features
-- Update documentation for API changes
-- Ensure mobile responsiveness
-- **Run security scans** before submitting PRs
-
-[**Contributing Guide →**](CONTRIBUTING.md) | [**Code of Conduct →**](CODE_OF_CONDUCT.md)
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-- **Documentation**: Check the [Performance Rules](docs/performance-rules.md)
-- **Security**: Review [Security Policy](SECURITY.md)
-- **Issues**: Report bugs via GitHub Issues
-- **Discussions**: Join GitHub Discussions for questions
-- **Email**: Contact the maintainers for enterprise support
-
-## Infrastructure
-
-- DNS Server: Route 53
-- Deploy: Vercel
-- Database: None
-
-
-**Built with ❤️ for the web performance community**
-
-[![Security](https://img.shields.io/badge/security-Snyk-4C4A73.svg)](https://snyk.io/)
-[![Sponsors](https://img.shields.io/badge/sponsors-welcome-brightgreen.svg)](SPONSORS.md)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[MIT](LICENSE)

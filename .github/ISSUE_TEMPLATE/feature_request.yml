@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest a new analysis, view or improvement.
+title: "feat: "
+labels: ["enhancement", "needs triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Start from the situation, not the solution.
+      placeholder: When I compare two releases I have to open two tabs and diff the numbers by hand.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+      placeholder: Load two profiles and see the difference for each metric.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Profile parsing
+        - Metrics and scoring
+        - Charts and visualisation
+        - Issues and recommendations
+        - Articles and docs
+        - Developer experience
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contributing
+      options:
+        - label: I would like to work on this myself.

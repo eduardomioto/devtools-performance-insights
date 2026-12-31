@@ -2,7 +2,7 @@
   "name": "devtools-performance-insights",
   "version": "1.0.0",
   "type": "module",
-  "description": "Advanced Chrome DevTools performance profile analyzer with WASM, GLB, and multi-protocol support",
+  "description": "Chrome DevTools performance profile analyzer: find the requests, WASM modules and 3D models that slow your page down.",
   "keywords": [
     "chrome",
     "devtools",
@@ -17,22 +17,25 @@
     "web-vitals",
     "optimization"
   ],
-  "homepage": "https://github.com/your-org/devtools-performance-insights#readme",
+  "homepage": "https://www.perfinsights.link",
   "bugs": {
-    "url": "https://github.com/your-org/devtools-performance-insights/issues"
+    "url": "https://github.com/eduardomioto/devtools-performance-insights/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-org/devtools-performance-insights.git"
+    "url": "git+https://github.com/eduardomioto/devtools-performance-insights.git"
   },
   "funding": [
     {
       "type": "github",
-      "url": "https://github.com/sponsors/maintainer1"
+      "url": "https://github.com/sponsors/eduardomioto"
     }
   ],
   "license": "MIT",
-  "author": "Chrome Performance Analyzer Team",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "author": "Eduardo Mioto (https://github.com/eduardomioto)",
   "main": "index.js",
   "scripts": {
     "build": "next build",
@@ -127,5 +130,6 @@
   "packageManager": "yarn@1.22.22",
   "resolutions": {
     "next/postcss": "^8.5.18"
-  }
+  },
+  "private": true
 }

@@ -1,0 +1,56 @@
+name: Profile parsing issue
+description: A profile fails to load, or its numbers, issues or score look wrong.
+title: "parsing: "
+labels: ["profile parsing", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Profiles are parsed in your browser, so we can only reproduce this with the file (or a trimmed copy of it).
+        **Profiles can contain URLs, headers and page content.** Record on a test page, or remove anything private before attaching.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What goes wrong?
+      options:
+        - The file does not load / shows an error
+        - Metrics are missing
+        - Metrics are wrong (compared with DevTools)
+        - The score or an issue looks wrong
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: Which metric or view, what PerfAnalyzer shows and what DevTools shows for the same profile.
+      placeholder: LCP shows 0 ms. In DevTools the LCP marker is at 2.4 s.
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version used to record
+      placeholder: "143.0.7499.40"
+    validations:
+      required: true
+  - type: input
+    id: size
+    attributes:
+      label: Profile file size
+      placeholder: 18 MB
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile
+      description: Attach the profile as a `.zip` (GitHub accepts zip files up to 25 MB), or paste a link to it. If you cannot share it, say so and describe the page that was recorded.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed or did not include private data in the attached profile.
+          required: true

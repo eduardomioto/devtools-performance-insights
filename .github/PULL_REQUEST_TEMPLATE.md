@@ -1,73 +1,37 @@
-## Pull Request
+<!--
+Thanks for contributing! Pull requests should target the `feature` branch.
+Keep the PR focused on one change. See CONTRIBUTING.md for details.
+-->
 
-### Description
-<!-- Provide a brief description of the changes in this PR -->
+## What and why
 
-### Type of Change
-<!-- Mark the relevant option with an "x" -->
-- [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
-- [ ] ✨ New feature (non-breaking change which adds functionality)
-- [ ] 💥 Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] 📚 Documentation update
-- [ ] 🎨 Style/UI changes
-- [ ] ♻️ Code refactoring (no functional changes)
-- [ ] ⚡ Performance improvements
-- [ ] 🧪 Test additions or updates
-- [ ] 🔧 Build/CI changes
+<!-- What does this change, and what problem does it solve? -->
 
-### Related Issues
-<!-- Link to related issues using "Fixes #123" or "Closes #123" -->
-- Fixes #
-- Related to #
+Closes #
 
-### Changes Made
-<!-- List the specific changes made in this PR -->
-- 
-- 
-- 
+## Type of change
 
-### Testing
-<!-- Describe how you tested your changes -->
-- [ ] Unit tests pass (`npm run test`)
-- [ ] Integration tests pass
-- [ ] Manual testing completed
-- [ ] Cross-browser testing (if UI changes)
-- [ ] Mobile testing (if responsive changes)
-
-### Screenshots
-<!-- If applicable, add screenshots to help explain your changes -->
-
-### Performance Impact
-<!-- If applicable, describe any performance implications -->
-- [ ] No performance impact
+- [ ] Bug fix
+- [ ] New feature or analysis
 - [ ] Performance improvement
-- [ ] Potential performance regression (explain below)
+- [ ] Refactor (no behaviour change)
+- [ ] Docs or article content
+- [ ] Build, CI or dependencies
+- [ ] Breaking change (explain below)
 
-### Breaking Changes
-<!-- If this is a breaking change, describe what breaks and how to migrate -->
+## How I tested it
 
-### Checklist
-<!-- Mark completed items with an "x" -->
-- [ ] My code follows the project's coding standards
-- [ ] I have performed a self-review of my code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
-- [ ] Any dependent changes have been merged and published
+<!-- Steps a reviewer can follow. Mention the profile you used (the built-in sample is fine). -->
 
-### Additional Notes
-<!-- Add any additional notes, concerns, or context about this PR -->
+## Screenshots
 
----
+<!-- Required for UI changes: before / after, desktop and a narrow viewport. Delete if not applicable. -->
 
-### For Reviewers
-<!-- This section is for maintainers -->
-- [ ] Code quality and standards
-- [ ] Functionality works as expected
-- [ ] Tests are adequate and pass
-- [ ] Documentation is updated
-- [ ] No security concerns
-- [ ] Performance impact is acceptable
-- [ ] Breaking changes are documented
+## Checklist
+
+- [ ] The PR targets `feature`.
+- [ ] `yarn format:check` and `yarn build` pass.
+- [ ] No new `yarn lint` or `yarn type-check` errors.
+- [ ] Docs, articles or the scoring page are updated if behaviour changed.
+- [ ] `CHANGELOG.md` has an entry under `[Unreleased]` (if users will notice the change).
+- [ ] Profile contents still never leave the browser.

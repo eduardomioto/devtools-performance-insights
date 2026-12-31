@@ -1,0 +1,78 @@
+name: Bug report
+description: Something in the app is broken or behaves unexpectedly.
+title: "bug: "
+labels: ["bug", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. If a profile is **parsed or scored wrong**, use the "Profile parsing issue" form instead. For security problems, follow [SECURITY.md](https://github.com/eduardomioto/devtools-performance-insights/blob/main/SECURITY.md).
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before you start
+      options:
+        - label: I searched the [existing issues](https://github.com/eduardomioto/devtools-performance-insights/issues?q=is%3Aissue) and this is not a duplicate.
+          required: true
+        - label: I can reproduce it on https://www.perfinsights.link or on the latest `main`.
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+      placeholder: After loading the sample, the Protocols tab shows an empty chart. I expected the HTTP/2 vs HTTP/3 comparison.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open https://www.perfinsights.link
+        2. Click "Load sample"
+        3. Open the Protocols tab
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Upload / loading a profile
+        - Dashboard (score, stats, issues)
+        - Charts
+        - Recommendations
+        - Articles or other site pages
+        - Local development (yarn dev / build)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 143 on macOS 15
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Does it happen with the built-in sample?
+      options:
+        - "Yes"
+        - "No, only with my profile"
+        - Not applicable
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Open DevTools → Console and paste any errors. This is rendered as code.
+      render: shell
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or anything else
+      description: Drag images here. If you attach a profile, remove anything private from it first.

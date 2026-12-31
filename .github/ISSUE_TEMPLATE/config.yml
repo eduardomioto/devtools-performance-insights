@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/eduardomioto/devtools-performance-insights/security/advisories/new
+    about: Report vulnerabilities privately. Please do not open a public issue.
+  - name: How to record a profile
+    url: https://www.perfinsights.link/how-to-record
+    about: Step-by-step guide for exporting a profile from Chrome DevTools.
+  - name: FAQ
+    url: https://www.perfinsights.link/faq
+    about: Privacy, accepted formats, size limits and the sample profile.

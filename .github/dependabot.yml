@@ -1,37 +1,37 @@
+# Weekly version updates. Security updates are opened by Dependabot separately.
+# Reviewers come from .github/CODEOWNERS.
 version: 2
 updates:
-  # Enable version updates for npm
-  - package-ecosystem: "npm"
+  - package-ecosystem: "npm" # also covers yarn.lock
     directory: "/"
+    target-branch: "feature"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "09:00"
+      timezone: "America/Sao_Paulo"
     open-pull-requests-limit: 10
-    reviewers:
-      - "eduardomioto"
-    assignees:
-      - "eduardomioto"
     commit-message:
-      prefix: "chore"
-      prefix-development: "chore"
-      include: "scope"
-    labels:
-      - "dependencies"
-      - "automated"
-    
-  # Enable version updates for GitHub Actions
+      prefix: "build(deps)"
+      prefix-development: "build(deps-dev)"
+    groups:
+      radix-ui:
+        patterns: ["@radix-ui/*"]
+      lint-and-format:
+        patterns: ["eslint*", "@typescript-eslint/*", "prettier*"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "feature"
     schedule:
       interval: "weekly"
       day: "monday"
       time: "09:00"
-    reviewers:
-      - "maintainer1"
+      timezone: "America/Sao_Paulo"
     commit-message:
       prefix: "ci"
-      include: "scope"
-    labels:
-      - "github-actions"
-      - "automated"
+    groups:
+      actions:
+        patterns: ["*"]

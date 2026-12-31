@@ -1,538 +1,116 @@
-# Contributing to Devtools Performance Insights
+# Contributing
 
-Thank you for your interest in contributing to the Devtools Performance Insights! This document provides guidelines and information for contributors.
+Thanks for helping make PerfAnalyzer better. This guide covers how to set up the project, how changes flow into production and what a good pull request looks like.
 
-## 🌟 Ways to Contribute
+By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-- **Bug Reports**: Help us identify and fix issues
-- **Feature Requests**: Suggest new functionality or improvements
-- **Code Contributions**: Submit bug fixes, features, or optimizations
-- **Documentation**: Improve guides, API docs, or examples
-- **Testing**: Help test new features and report issues
-- **Community Support**: Help other users in discussions and issues
+## Ways to help
 
-## 🚀 Getting Started
+- **Report a bug**: use the [bug report form](https://github.com/eduardomioto/devtools-performance-insights/issues/new?template=bug_report.yml). A profile that reproduces the problem is the most useful thing you can attach. Remove anything private first.
+- **Profile not parsed correctly?** Use the [profile parsing form](https://github.com/eduardomioto/devtools-performance-insights/issues/new?template=profile_parsing.yml).
+- **Suggest a feature**: use the [feature request form](https://github.com/eduardomioto/devtools-performance-insights/issues/new?template=feature_request.yml).
+- **Improve an article**: content lives in [`lib/articles.ts`](lib/articles.ts). Corrections with a source are always welcome.
+- **Write code**: look for [`good first issue`](https://github.com/eduardomioto/devtools-performance-insights/labels/good%20first%20issue) and [`help wanted`](https://github.com/eduardomioto/devtools-performance-insights/labels/help%20wanted).
 
-### Prerequisites
+For security problems, do **not** open an issue. Follow [SECURITY.md](SECURITY.md).
 
-- Node.js 18.0 or higher
-- yarn
-- Git
-- A GitHub account
+## Setup
 
-### Development Setup
-
-1. **Fork the repository**
-   ```bash
-   # Click the "Fork" button on GitHub, then clone your fork
-   git clone https://github.com/YOUR_USERNAME/chrome-performance-analyzer.git
-   cd chrome-performance-analyzer
-   ```
-
-2. **Add upstream remote**
-
-   ```bash
-   git remote add upstream https://github.com/ORIGINAL_OWNER/chrome-performance-analyzer.git
-   ```
-
-3. **Install dependencies**
-
-   ```bash
-   yarn install
-   ```
-
-4. **Set up environment**
-
-   ```bash
-   cp .env.example .env.local
-   # Edit .env.local with your configuration
-   ```
-
-5. **Start development server**
-   ```bash
-   yarn dev
-   ```
-
-6. **Verify setup**
-   - Open http://localhost:3000
-   - Upload a performance profile or use sample data
-   - Ensure all features work correctly
-
-## 🔄 Development Workflow
-
-### Branch Strategy
-
-We use a **feature branch workflow**:
-
-- `main` - Production-ready code
-- `develop` - Integration branch for features
-- `feature/feature-name` - Individual features
-- `bugfix/issue-description` - Bug fixes
-- `hotfix/critical-fix` - Critical production fixes
-
-### Making Changes
-
-1. **Create a feature branch**
-
-   ```bash
-   git checkout develop
-   git pull upstream develop
-   git checkout -b feature/your-feature-name
-   ```
-
-2. **Make your changes**
-   - Follow our coding standards (see below)
-   - Write tests for new functionality
-   - Update documentation as needed
-
-3. **Test your changes**
-
-   ```bash
-   yarn test
-   yarn lint
-   yarn type-check
-   yarn build
-   ```
-
-4. **Commit your changes**
-
-   ```bash
-   git add .
-   git commit -m "feat: add new performance metric analysis"
-   ```
-
-5. **Push and create PR**
-   ```bash
-   git push origin feature/your-feature-name
-   # Create PR on GitHub
-   ```
-
-### Commit Message Convention
-
-We follow [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-<type>[optional scope]: <description>
-
-[optional body]
-
-[optional footer(s)]
-```
-
-**Types:**
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation changes
-- `style`: Code style changes (formatting, etc.)
-- `refactor`: Code refactoring
-- `test`: Adding or updating tests
-- `chore`: Maintenance tasks
-- `perf`: Performance improvements
-- `ci`: CI/CD changes
-
-**Examples:**
-```bash
-feat(wasm): add streaming compilation analysis
-fix(charts): resolve mobile responsiveness issue
-docs(readme): update installation instructions
-test(protocol): add HTTP/3 analysis tests
-```
-
-## 📝 Coding Standards
-
-### TypeScript Guidelines
-
-- **Strict Mode**: Always use TypeScript strict mode
-- **Type Safety**: Prefer explicit types over `any`
-- **Interfaces**: Use interfaces for object shapes
-- **Enums**: Use const assertions or union types instead of enums
-
-```typescript
-// ✅ Good
-interface PerformanceMetric {
-  name: string
-  value: number
-  threshold: number
-}
-
-const METRIC_TYPES = ['fcp', 'lcp', 'fid', 'cls'] as const
-type MetricType = typeof METRIC_TYPES[number]
-
-// ❌ Avoid
-const data: any = {}
-enum MetricTypes { FCP, LCP, FID, CLS }
-```
-
-### React Guidelines
-
-- **Functional Components**: Use function components with hooks
-- **Props Interface**: Always define props interfaces
-- **Event Handlers**: Use proper event types
-- **Performance**: Use `useMemo` and `useCallback` appropriately
-
-```typescript
-// ✅ Good
-interface ChartProps {
-  data: PerformanceData
-  onMetricSelect?: (metric: string) => void
-}
-
-export function PerformanceChart({ data, onMetricSelect }: ChartProps) {
-  const processedData = useMemo(() => processData(data), [data])
-  
-  const handleClick = useCallback((metric: string) => {
-    onMetricSelect?.(metric)
-  }, [onMetricSelect])
-
-  return <div>{/* component JSX */}</div>
-}
-```
-
-### CSS/Styling Guidelines
-
-- **Tailwind CSS**: Use Tailwind utility classes
-- **Responsive Design**: Mobile-first approach
-- **Dark Theme**: Ensure all components support dark theme
-- **Accessibility**: Include proper ARIA attributes
-
-```tsx
-// ✅ Good
-<button
-  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg 
-             focus:outline-none focus:ring-2 focus:ring-blue-500 
-             disabled:opacity-50 disabled:cursor-not-allowed
-             sm:px-6 sm:py-3"
-  aria-label="Analyze performance profile"
-  disabled={isLoading}
->
-  {isLoading ? 'Analyzing...' : 'Analyze'}
-</button>
-```
-
-### File Organization
-
-```
-src/
-├── app/                    # Next.js app directory
-│   ├── globals.css        # Global styles
-│   ├── layout.tsx         # Root layout
-│   └── page.tsx           # Main page
-├── components/            # React components
-│   ├── ui/               # Reusable UI components
-│   ├── charts/           # Chart components
-│   └── analysis/         # Analysis components
-├── lib/                  # Utility functions
-│   ├── utils.ts          # General utilities
-│   ├── performance.ts    # Performance analysis logic
-│   └── constants.ts      # Application constants
-├── types/                # TypeScript type definitions
-│   ├── performance.ts    # Performance-related types
-│   └── index.ts          # Exported types
-└── hooks/                # Custom React hooks
-    ├── usePerformance.ts # Performance analysis hook
-    └── useCharts.ts      # Chart-related hook
-```
-
-## 🧪 Testing Guidelines
-
-### Test Structure
-
-- **Unit Tests**: Test individual functions and components
-- **Integration Tests**: Test component interactions
-- **E2E Tests**: Test complete user workflows
-
-### Writing Tests
-
-```typescript
-// Component test example
-import { render, screen, fireEvent } from '@testing-library/react'
-import { PerformanceChart } from '../PerformanceChart'
-
-describe('PerformanceChart', () => {
-  const mockData = {
-    metrics: [
-      { name: 'FCP', value: 1200, threshold: 1800 }
-    ]
-  }
-
-  it('renders performance metrics correctly', () => {
-    render(<PerformanceChart data={mockData} />)
-    
-    expect(screen.getByText('FCP')).toBeInTheDocument()
-    expect(screen.getByText('1200ms')).toBeInTheDocument()
-  })
-
-  it('calls onMetricSelect when metric is clicked', () => {
-    const onMetricSelect = jest.fn()
-    render(<PerformanceChart data={mockData} onMetricSelect={onMetricSelect} />)
-    
-    fireEvent.click(screen.getByText('FCP'))
-    expect(onMetricSelect).toHaveBeenCalledWith('FCP')
-  })
-})
-```
-
-### Test Commands
+Requirements: Node.js 20.9 or newer (the version in [`.nvmrc`](.nvmrc) is what CI uses), Yarn 1 and Git.
 
 ```bash
-# Run all tests
-yarn test
+# Fork on GitHub, then:
+git clone https://github.com/<your-user>/devtools-performance-insights.git
+cd devtools-performance-insights
+git remote add upstream https://github.com/eduardomioto/devtools-performance-insights.git
 
-# Run tests in watch mode
-yarn test:watch
-
-# Run tests with coverage
-yarn test:coverage
-
-# Run E2E tests
-yarn test:e2e
+corepack enable          # provides the Yarn version pinned in package.json
+yarn install
+yarn dev                 # http://localhost:3000
 ```
 
-## 📚 Documentation Guidelines
+Use Yarn only. `package-lock.json` is ignored on purpose; do not commit one.
 
-### Code Documentation
+Optional: copy `.env.example` to `.env.local` if you need a different `NEXT_PUBLIC_SITE_URL`.
 
-- **JSDoc Comments**: Document complex functions
-- **README Updates**: Keep README.md current
-- **Type Documentation**: Document complex types
-- **Examples**: Provide usage examples
+## Branches
 
-```typescript
-/**
- * Analyzes WebAssembly module performance metrics
- * @param wasmData - Raw WASM performance data from Chrome profile
- * @param options - Analysis configuration options
- * @returns Processed WASM metrics with performance scores
- * @example
- * ```typescript
- * const metrics = analyzeWasmPerformance(profileData.wasm, {
- *   includeMemoryAnalysis: true,
- *   compilationThreshold: 100
- * })
- * ```
- */
-export function analyzeWasmPerformance(
-  wasmData: RawWasmData,
-  options: WasmAnalysisOptions = {}
-): WasmMetrics {
-  // Implementation
-}
+| Branch      | Purpose                                                       |
+| ----------- | ------------------------------------------------------------- |
+| `main`      | Production. Every push deploys https://www.perfinsights.link. |
+| `feature`   | Integration. **Open pull requests against `feature`.**        |
+| short-lived | Your work, e.g. `fix/waterfall-tooltip`, `feat/inp-analysis`. |
+
+Changes are promoted `your branch → feature → main`. Maintainers handle the promotion to `main`. Short-lived branches are deleted after merge.
+
+```bash
+git fetch upstream
+git switch -c fix/short-description upstream/feature
 ```
 
-### Documentation Updates
+## Making a change
 
-When making changes, update relevant documentation:
+1. Keep the pull request focused on one thing. Small PRs get reviewed faster.
+2. Run the checks below before pushing.
+3. For UI changes, attach before/after screenshots and check a narrow (mobile) viewport.
+4. Update docs when behaviour changes: README, an article, or the [scoring page](<app/(site)/scoring/page.tsx>) if you touch [`lib/performance-utils.ts`](lib/performance-utils.ts).
+5. Add an entry under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice.
 
-- **README.md**: Installation, usage, features
-- **API Documentation**: Function signatures and examples
-- **Performance Rules**: Update `docs/performance-rules.md`
-- **Contributing Guide**: This file for process changes
+### Checks
 
-## 🐛 Bug Reports
-
-### Before Reporting
-
-1. **Search existing issues** to avoid duplicates
-2. **Test with latest version** to ensure bug still exists
-3. **Reproduce consistently** with minimal steps
-4. **Check browser compatibility** if UI-related
-
-### Bug Report Template
-
-```markdown
-**Bug Description**
-A clear description of the bug.
-
-**Steps to Reproduce**
-1. Go to '...'
-2. Click on '...'
-3. Upload file '...'
-4. See error
-
-**Expected Behavior**
-What you expected to happen.
-
-**Actual Behavior**
-What actually happened.
-
-**Environment**
-- OS: [e.g., Windows 11, macOS 13.0]
-- Browser: [e.g., Chrome 120.0]
-- Node.js: [e.g., 18.17.0]
-- App Version: [e.g., 1.2.0]
-
-**Performance Profile**
-If applicable, attach the performance profile that caused the issue.
-
-**Screenshots**
-Add screenshots to help explain the problem.
-
-**Additional Context**
-Any other context about the problem.
+```bash
+yarn format:check   # Prettier (CI blocks on this)
+yarn build          # Production build (CI blocks on this)
+yarn lint           # ESLint
+yarn type-check     # TypeScript
 ```
 
-## 💡 Feature Requests
+The Husky pre-commit hook runs `yarn format:write` and `yarn build`.
 
-### Before Requesting
+> **Known debt:** `yarn lint` and `yarn type-check` currently report errors in existing code (mostly `any` and unused variables). CI runs them but does not block on them yet. Do not add new ones, and fixing old ones is a welcome contribution. Once both are clean they will become required.
 
-1. **Check existing issues** for similar requests
-2. **Consider the scope** - does it fit the project goals?
-3. **Think about implementation** - is it technically feasible?
+### Commit messages
 
-### Feature Request Template
+We use [Conventional Commits](https://www.conventionalcommits.org/):
 
-```markdown
-**Feature Description**
-A clear description of the feature you'd like to see.
-
-**Problem Statement**
-What problem does this feature solve?
-
-**Proposed Solution**
-How do you envision this feature working?
-
-**Alternatives Considered**
-What other solutions have you considered?
-
-**Use Cases**
-Specific scenarios where this feature would be useful.
-
-**Implementation Ideas**
-Any thoughts on how this could be implemented?
-
-**Additional Context**
-Screenshots, mockups, or examples that help explain the feature.
+```
+feat(wasm): show streaming vs. non-streaming compilation
+fix(waterfall): keep tooltip inside the viewport
+docs(articles): add source for the INP thresholds
+build(deps): bump recharts
 ```
 
-## 🔍 Code Review Process
+Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `style`, `test`, `build`, `ci`, `chore`. Mark breaking changes with `!` (`feat!: …`) and explain them in the body.
 
-### For Contributors
+## Coding guidelines
 
-- **Self-review**: Review your own code before submitting
-- **Test thoroughly**: Ensure all tests pass
-- **Documentation**: Update relevant documentation
-- **Small PRs**: Keep pull requests focused and manageable
+- **TypeScript**: no new `any`. Put shared shapes in [`types/`](types).
+- **Components**: function components and hooks. Mark client components with `"use client"` only where needed; pages stay server components so metadata and JSON-LD render on the server.
+- **Styling**: Tailwind utilities and the design tokens in [`app/globals.css`](app/globals.css) and [`tailwind.config.ts`](tailwind.config.ts). The UI is black with a single amber accent (`signal`); green/yellow/red are reserved for scores and severity. Use the `num` class for numbers (monospaced, tabular).
+- **Accessibility**: real buttons and links, visible focus, labels for icon-only controls, one `<h1>` per page.
+- **Privacy**: profiles are processed in the browser. Do not add code that sends profile contents anywhere.
+- **Dependencies**: add one only when it clearly pays for itself, and explain why in the PR.
 
-### Review Criteria
+## Adding an article
 
-Reviewers will check for:
+Articles are data, not MDX:
 
-- **Functionality**: Does the code work as intended?
-- **Code Quality**: Is the code clean and maintainable?
-- **Performance**: Are there any performance implications?
-- **Security**: Are there any security concerns?
-- **Testing**: Are there adequate tests?
-- **Documentation**: Is documentation updated?
+1. Add an entry to `articles` in [`lib/articles.ts`](lib/articles.ts) (`slug`, `title`, `description`, `category`, `lead`, `sections`, `related`, and `thresholds` with a `source` when official limits exist).
+2. The article page, its Open Graph image, the sitemap entry and the JSON-LD are generated from that entry.
+3. Cite primary sources (web.dev, Chrome docs, MDN, specs) for any threshold or claim.
 
-### Review Process
+## Pull request review
 
-1. **Automated Checks**: CI/CD runs tests and linting
-2. **Peer Review**: At least one maintainer reviews
-3. **Feedback**: Address review comments
-4. **Approval**: Maintainer approves the PR
-5. **Merge**: PR is merged to develop branch
+- CI must be green.
+- At least one maintainer review ([CODEOWNERS](.github/CODEOWNERS)).
+- Maintainers squash or merge into `feature`; please keep your branch up to date with `upstream/feature`.
 
-## 🏷️ Release Process
+We aim to give a first response to issues and PRs within a week. If something has been quiet for longer, a polite ping on the thread is fine.
 
-### Version Numbering
+## Releases
 
-We follow [Semantic Versioning](https://semver.org/):
+The project follows [Semantic Versioning](https://semver.org/). When `feature` is promoted to `main`, the `[Unreleased]` section of the changelog becomes a version and a GitHub release is published.
 
-- **MAJOR**: Breaking changes
-- **MINOR**: New features (backward compatible)
-- **PATCH**: Bug fixes (backward compatible)
+## Recognition
 
-### Release Workflow
-
-1. **Feature Freeze**: Stop adding new features
-2. **Testing**: Comprehensive testing of develop branch
-3. **Release Branch**: Create release branch from develop
-4. **Bug Fixes**: Only critical bug fixes in release branch
-5. **Release**: Merge to main and tag version
-6. **Deploy**: Deploy to production
-7. **Post-Release**: Merge back to develop
-
-## 🤝 Community Guidelines
-
-### Code of Conduct
-
-Please read and follow our [Code of Conduct](CODE_OF_CONDUCT.md).
-
-### Communication Channels
-
-- **GitHub Issues**: Bug reports and feature requests
-- **GitHub Discussions**: General questions and ideas
-- **Pull Requests**: Code contributions and reviews
-
-### Getting Help
-
-- **Documentation**: Check README and docs/ folder
-- **Search Issues**: Look for existing solutions
-- **Ask Questions**: Use GitHub Discussions
-- **Contact Maintainers**: For sensitive issues
-
-## 🎯 Contribution Areas
-
-### High Priority
-
-- **Performance Optimizations**: Improve analysis speed
-- **Browser Compatibility**: Support more browsers
-- **Mobile Experience**: Enhance mobile usability
-- **Accessibility**: Improve screen reader support
-- **Documentation**: Expand guides and examples
-
-### Medium Priority
-
-- **New Analysis Features**: Additional performance metrics
-- **Export Functionality**: Different export formats
-- **Comparison Tools**: Compare multiple profiles
-- **Integration**: CI/CD pipeline integration
-
-### Low Priority
-
-- **UI Enhancements**: Visual improvements
-- **Advanced Features**: Power user functionality
-- **Localization**: Multi-language support
-
-## 📊 Metrics and Goals
-
-### Project Metrics
-
-We track:
-- **Performance**: Analysis speed and accuracy
-- **Usability**: User experience and accessibility
-- **Reliability**: Bug reports and uptime
-- **Community**: Contributors and user engagement
-
-### Success Criteria
-
-- **Fast Analysis**: < 5 seconds for typical profiles
-- **High Accuracy**: > 95% correct issue identification
-- **Good UX**: Intuitive interface for all skill levels
-- **Active Community**: Regular contributions and discussions
-
-## 🙏 Recognition
-
-### Contributors
-
-All contributors are recognized in:
-- **README.md**: Contributors section
-- **Release Notes**: Contribution highlights
-- **GitHub**: Contributor graphs and statistics
-
-### Maintainers
-
-Current maintainers:
-- [@maintainer1](https://github.com/maintainer1) - Project Lead
-- [@maintainer2](https://github.com/maintainer2) - Technical Lead
-- [@maintainer3](https://github.com/maintainer3) - Community Manager
-
-## 📞 Contact
-
-- **General Questions**: Use GitHub Discussions
-- **Security Issues**: See [SECURITY.md](SECURITY.md)
-- **Maintainer Contact**: [maintainers@project.com](mailto:maintainers@project.com)
-
----
-
-Thank you for contributing to the Devtools Performance Insights! Your contributions help make web performance analysis better for everyone. 🚀
+Every contributor is credited in the release notes. Thank you!
