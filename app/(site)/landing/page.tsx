@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { articles } from "@/lib/articles";
 import { ArrowRight, Zap, Box, Activity, Globe } from "lucide-react";
-import { Sponsor } from "@/components/sponsor";
+import { JsonLd } from "@/components/json-ld";
+import { pageMetadata, webApplicationJsonLd } from "@/lib/seo";
 
 // Preview rows taken from the bundled sample profile. Start and duration in ms.
 const previewRows = [
@@ -104,39 +106,17 @@ function WaterfallPreview() {
   );
 }
 
+export const metadata = pageMetadata({
+  title: "Find what slows your page down",
+  description:
+    "Drop a Chrome DevTools performance profile and get WASM, GLB and HTTP/1.1 to HTTP/3 analysis across every domain it touched.",
+  path: "/landing",
+});
+
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Navigation */}
-      <header className="border-b">
-        <nav className="mx-auto flex h-14 max-w-[1280px] items-center justify-between px-6">
-          <Link href="/landing" className="flex items-center gap-3">
-            <img
-              src="/logo_transparent.svg"
-              alt=""
-              className="h-6 w-6 brightness-150 grayscale"
-              width={24}
-              height={24}
-            />
-            <span className="text-[15px] font-medium">PerfAnalyzer</span>
-          </Link>
-          <div className="flex items-center gap-6">
-            <Link
-              href="#features"
-              className="hidden text-sm text-neutral-400 transition-colors hover:text-foreground sm:block"
-            >
-              Features
-            </Link>
-            <Link
-              href="/"
-              className="flex h-9 items-center rounded-[10px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-[transform,opacity] hover:opacity-90 active:scale-[0.98]"
-            >
-              Try demo
-            </Link>
-          </div>
-        </nav>
-      </header>
-
+    <>
+      <JsonLd data={webApplicationJsonLd} />
       {/* Hero */}
       <section className="mx-auto grid min-h-[calc(100vh-56px)] max-w-[1280px] items-center gap-12 px-6 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <div className="space-y-8">
@@ -157,10 +137,10 @@ export default function LandingPage() {
               <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
             </Link>
             <Link
-              href="#features"
+              href="/how-to-record"
               className="flex h-12 items-center rounded-[10px] border bg-secondary px-5 text-[15px] text-foreground transition-colors hover:bg-accent"
             >
-              What it analyzes
+              How to record a profile
             </Link>
           </div>
         </div>
@@ -190,6 +170,39 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Articles */}
+      <section className="border-t">
+        <div className="mx-auto max-w-[1280px] px-6 py-24">
+          <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl space-y-4">
+              <h2 className="text-3xl font-medium tracking-[-0.02em] sm:text-4xl">Learn the metrics</h2>
+              <p className="text-lg leading-7 text-neutral-400">
+                One article per metric, with thresholds and where to find it in a DevTools profile.
+              </p>
+            </div>
+            <Link href="/articles" className="flex items-center gap-2 text-sm text-foreground hover:text-signal">
+              All {articles.length} articles
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
+          <div className="grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
+            {articles.slice(0, 8).map((a) => (
+              <Link
+                key={a.slug}
+                href={`/articles/${a.slug}`}
+                className="space-y-2 bg-card p-5 transition-colors hover:bg-[#101012]"
+              >
+                <span className="num block text-xs text-signal">{a.short}</span>
+                <span className="block text-[15px] font-medium text-foreground">{a.title}</span>
+                {a.thresholds && (
+                  <span className="num block text-xs text-muted-foreground">good ≤ {a.thresholds.good}</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA */}
       <section className="border-t">
         <div className="mx-auto flex max-w-[1280px] flex-col items-start justify-between gap-6 px-6 py-20 sm:flex-row sm:items-center">
@@ -206,14 +219,6 @@ export default function LandingPage() {
           </Link>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="border-t">
-        <div className="mx-auto flex max-w-[1280px] flex-col gap-3 px-6 py-8 text-[13px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; 2024 PerfAnalyzer. All rights reserved.</p>
-          <Sponsor />
-        </div>
-      </footer>
-    </div>
+    </>
   );
 }
