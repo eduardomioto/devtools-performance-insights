@@ -13,18 +13,18 @@ RUN adduser -S nextjs -u 1001
 WORKDIR /app
 
 # Copy package files
-COPY package*.json ./
-COPY --chown=nextjs:nodejs package*.json ./
+COPY package.json yarn.lock ./
+COPY --chown=nextjs:nodejs package.json yarn.lock ./
 
 # Install dependencies
 FROM base AS deps
-RUN npm ci --only=production && npm cache clean --force
+RUN yarn install --frozen-lockfile --production && yarn cache clean
 
 # Build stage
 FROM base AS builder
 COPY . .
 COPY --from=deps /app/node_modules ./node_modules
-RUN npm run build
+RUN yarn build
 
 # Production stage
 FROM base AS runner

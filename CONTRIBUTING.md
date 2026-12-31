@@ -38,7 +38,7 @@ Thank you for your interest in contributing to the Devtools Performance Insights
 3. **Install dependencies**
 
    ```bash
-   npm install
+   yarn install
    ```
 
 4. **Set up environment**
