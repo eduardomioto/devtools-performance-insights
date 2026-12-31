@@ -35,6 +35,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - `getTraceWindow` now prioritizes main-frame `navigationStart` over iframe navigations, and `extractNetworkRequests` distinguishes cached and Service Worker responses.
 - Unified dashboard branding to PerfAnalyzer, made Google Analytics opt-in via `NEXT_PUBLIC_GA_ID` outside Vercel production, pinned `"latest"` dependency ranges, and updated `.docker/Dockerfile` for Node 22.
 - Fixed SEO issues reported by LibreCrawl: removed `h1 → h3` heading skip on `/`, brought all 20 page titles into 30–60 chars and all meta descriptions under 155 chars, and expanded thin pages (`/`, `/landing`, `/how-to-record`, `/faq`, `/articles/dom-content-loaded`) with current product guidance.
+- Improved `sitemap.xml` and `robots.txt`: deterministic ISO `<lastmod>` dates instead of `new Date()`, removed ignored `<changefreq>`/`<priority>` and non-standard `Host:` directive, and aligned the home page `<link rel="canonical">` (`https://www.perfinsights.link/`) with the sitemap `<loc>`.
 
 - New black interface with a single amber accent, Geist typefaces and a timeline-style upload area.
 - The dashboard uses the full screen width once a profile or the sample is loaded.

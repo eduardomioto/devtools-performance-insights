@@ -1,21 +1,31 @@
 import type { MetadataRoute } from "next";
-import { articles } from "@/lib/articles";
+import { articles, articlesPublished } from "@/lib/articles";
 import { siteUrl } from "@/lib/site";
 
+/**
+ * Explicit content revision dates (ISO 8601). Update a page's date only when its
+ * content meaningfully changes so search engines can trust `<lastmod>` instead of
+ * seeing every URL stamped with the build timestamp.
+ */
+const PAGE_LAST_MODIFIED: Record<string, string> = {
+  "/": "2026-12-31",
+  "/landing": "2026-12-31",
+  "/articles": articlesPublished,
+  "/how-to-record": "2026-12-31",
+  "/scoring": "2026-12-31",
+  "/faq": "2026-12-31",
+};
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
-  const pages: MetadataRoute.Sitemap = [
-    { url: `${siteUrl}/`, changeFrequency: "monthly", priority: 1 },
-    { url: `${siteUrl}/landing`, changeFrequency: "monthly", priority: 0.9 },
-    { url: `${siteUrl}/articles`, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${siteUrl}/how-to-record`, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${siteUrl}/scoring`, changeFrequency: "monthly", priority: 0.6 },
-    { url: `${siteUrl}/faq`, changeFrequency: "monthly", priority: 0.6 },
-  ];
-  const articlePages: MetadataRoute.Sitemap = articles.map((a) => ({
-    url: `${siteUrl}/articles/${a.slug}`,
-    changeFrequency: "monthly",
-    priority: 0.7,
+  const pages: MetadataRoute.Sitemap = Object.entries(PAGE_LAST_MODIFIED).map(([path, lastModified]) => ({
+    url: `${siteUrl}${path}`,
+    lastModified,
   }));
-  return [...pages, ...articlePages].map((entry) => ({ ...entry, lastModified }));
+
+  const articlePages: MetadataRoute.Sitemap = articles.map((article) => ({
+    url: `${siteUrl}/articles/${article.slug}`,
+    lastModified: articlesPublished,
+  }));
+
+  return [...pages, ...articlePages];
 }
