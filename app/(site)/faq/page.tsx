@@ -6,7 +6,7 @@ import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Frequently asked questions",
   description:
-    "Answers about PerfAnalyzer: privacy of uploaded profiles, supported files (.json and .json.gz), browsers, file size, the sample profile and the performance score.",
+    "Answers about PerfAnalyzer: browser-only privacy, .json and .json.gz traces, 300 MB limit, comparing profiles, share links and scoring.",
   path: "/faq",
 });
 
@@ -36,6 +36,14 @@ const faqs: { q: string; a: string; link?: { href: string; label: string } }[] =
     q: "How is the performance score calculated?",
     a: "It starts at 100. Web Vitals that need improvement or are poor take the most points; slow or failed requests, too many requests, slow WASM compilation and heavy 3D models take the rest. Each rule has a limit, so one problem cannot zero the score.",
     link: { href: "/scoring", label: "How the score works" },
+  },
+  {
+    q: "Can I compare two profiles before and after a change?",
+    a: "Yes. Drop two files at once on the home page, open Compare two profiles, or click Compare after loading a baseline trace. PerfAnalyzer shows score deltas, Web Vitals changes, workload totals and resolved or newly introduced issues, and lets you export the diff as Markdown.",
+  },
+  {
+    q: "How do shareable links work without a server?",
+    a: "When you click Share link or Share diff, PerfAnalyzer compresses only the summary numbers, Web Vitals and findings into the URL hash fragment inside your browser. Raw trace events and request URLs are never included and nothing is sent to a server.",
   },
   {
     q: "Is PerfAnalyzer open source?",

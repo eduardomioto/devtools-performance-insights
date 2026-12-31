@@ -8,9 +8,9 @@ import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { siteUrl } from "@/lib/site";
 
 export const metadata = pageMetadata({
-  title: "How to record a Chrome DevTools performance profile",
+  title: "Record a Chrome DevTools profile",
   description:
-    "Step by step: record a page load or an interaction in the Chrome DevTools Performance panel, set throttling and export the profile as JSON.",
+    "Step by step: record a page load or interaction in Chrome DevTools Performance, set throttling, and export the profile as .json or .json.gz.",
   path: "/how-to-record",
 });
 
@@ -57,8 +57,9 @@ const steps: { title: string; body: React.ReactNode; plain?: string }[] = [
 const tips = [
   "Record one scenario per profile, a page load or one interaction, so the timeline stays readable",
   "Keep recordings short: a few seconds of interaction is enough and keeps the file small",
-  "Repeat the recording two or three times, single runs vary",
-  "Close other tabs that play media or run heavy scripts",
+  "Click a button or type in a field before stopping so Interaction to Next Paint (INP) has events to measure",
+  "Repeat the recording two or three times and compare before and after traces under the same throttling preset",
+  "Close other tabs that play media or run heavy scripts so background CPU work does not skew your tasks",
 ];
 
 export default function HowToRecordPage() {
@@ -120,6 +121,18 @@ export default function HowToRecordPage() {
                 </li>
               ))}
             </ul>
+          </div>
+          <div className="rounded-2xl border bg-card p-6">
+            <h2 className="mb-2 text-[15px] font-medium text-foreground">What gets measured from the trace</h2>
+            <p className="mb-3 text-sm leading-6 text-neutral-400">
+              A page-load recording unlocks TTFB, FCP, the four-part LCP breakdown, CLS, Total Blocking Time,
+              main-thread time per script, first-party vs third-party cost, HTTP protocols, WebAssembly compile times
+              and 3D model sizes. Adding clicks or keystrokes also lets PerfAnalyzer measure INP.
+            </p>
+            <p className="text-sm leading-6 text-neutral-400">
+              Export a second trace after your changes and use Compare to see score deltas, Web Vitals improvements and
+              resolved issues side by side.
+            </p>
           </div>
           <div className="rounded-2xl border bg-card p-6">
             <h2 className="mb-2 text-[15px] font-medium text-foreground">Then read the metrics</h2>

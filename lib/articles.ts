@@ -299,7 +299,7 @@ export const articles: Article[] = [
   {
     slug: "speed-index",
     short: "Speed Index",
-    title: "Speed Index",
+    title: "Speed Index (SI) explained",
     category: "Loading",
     description:
       "How Speed Index scores visual progress during load, the Lighthouse thresholds and how to make a page look complete sooner.",
@@ -370,13 +370,19 @@ export const articles: Article[] = [
           "Stream the HTML so parsing starts before the whole document is generated",
         ],
       },
+      {
+        heading: "In PerfAnalyzer",
+        paragraphs: [
+          "PerfAnalyzer marks DOMContentLoaded on the activity timeline and network waterfall alongside FCP, LCP and Load, so you can see immediately whether parser-blocking scripts delayed the first paint. Open the Resources tab to see which scripts spent the most time on the main thread before the page settled.",
+        ],
+      },
     ],
     related: ["load-event", "first-contentful-paint", "long-tasks"],
   },
   {
     slug: "load-event",
     short: "Load",
-    title: "Load event",
+    title: "Load event (window.onload)",
     category: "Loading",
     description:
       "What the window load event means, why it is a poor proxy for user experience and how heavy assets like WASM and GLB files push it back.",
@@ -461,7 +467,7 @@ export const articles: Article[] = [
   {
     slug: "long-tasks",
     short: "Long tasks",
-    title: "Long tasks",
+    title: "Long tasks on the main thread",
     category: "Main thread",
     description:
       "What a long task is, why 50 ms is the limit, how to spot long tasks in the Performance panel and the patterns for breaking them up.",

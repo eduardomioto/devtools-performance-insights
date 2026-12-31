@@ -21,24 +21,24 @@ const ticks = [0, 250, 500, 750, 1000, 1250, 1500];
 
 const features = [
   {
+    icon: Activity,
+    title: "Web Vitals & LCP breakdown",
+    body: "LCP split into TTFB, load delay, load duration and render delay, alongside INP, CLS, FCP, TTFB and TBT.",
+  },
+  {
     icon: Zap,
-    title: "WASM analysis",
-    body: "Compilation times, instantiation and execution per WebAssembly module.",
+    title: "Scripts, 3rd-party & WASM",
+    body: "Main-thread time per script, first-party vs third-party cost, plus WebAssembly download and compile times.",
   },
   {
     icon: Box,
-    title: "GLB optimization",
-    body: "3D model size, vertex counts, texture weight and loading patterns for GLB files.",
-  },
-  {
-    icon: Activity,
-    title: "Timeline",
-    body: "CPU, memory, network, WASM and GPU usage over the whole recording, with bottlenecks marked.",
+    title: "3D models & heavy assets",
+    body: "GLB and glTF model weight, slow requests, cache hits and the largest files to compress first.",
   },
   {
     icon: Globe,
-    title: "Multi-protocol",
-    body: "HTTP/1.1, HTTP/2, HTTP/3 and WebSocket requests compared across every domain.",
+    title: "Protocols, compare & share",
+    body: "HTTP/1.1, HTTP/2 and HTTP/3 per domain, before/after trace comparison, Markdown export and private URL-hash links.",
   },
 ];
 
@@ -47,7 +47,7 @@ function WaterfallPreview() {
     <div className="overflow-hidden rounded-2xl border bg-card">
       <div className="flex h-11 items-center justify-between border-b px-5">
         <span className="num text-xs text-neutral-300">sample-profile.json</span>
-        <span className="num text-xs text-muted-foreground">547 requests · 10 domains</span>
+        <span className="num text-xs text-muted-foreground">124 requests · 8 domains</span>
       </div>
 
       <div className="grid grid-cols-[148px_1fr] text-xs sm:grid-cols-[184px_1fr]">
@@ -109,7 +109,7 @@ function WaterfallPreview() {
 export const metadata = pageMetadata({
   title: "Find what slows your page down",
   description:
-    "Drop a Chrome DevTools performance profile and get WASM, GLB and HTTP/1.1 to HTTP/3 analysis across every domain it touched.",
+    "Drop a Chrome DevTools performance profile for Web Vitals, 4-part LCP breakdown, script CPU, 1st/3rd-party cost, WASM, GLB and comparison.",
   path: "/landing",
 });
 
@@ -166,6 +166,33 @@ export default function LandingPage() {
                 <p className="text-sm leading-6 text-neutral-400">{body}</p>
               </div>
             ))}
+          </div>
+
+          <div className="mt-10 grid gap-6 border-t pt-10 md:grid-cols-3">
+            <div className="space-y-2">
+              <span className="num text-xs text-signal">01 · Record</span>
+              <h3 className="text-[15px] font-medium text-foreground">Export directly from Chrome DevTools</h3>
+              <p className="text-sm leading-6 text-neutral-400">
+                Save any .json or .json.gz trace up to 300 MB. Everything parses inside a local Web Worker so your
+                profile never leaves your device.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <span className="num text-xs text-signal">02 · Diagnose</span>
+              <h3 className="text-[15px] font-medium text-foreground">Evidence backed by real trace events</h3>
+              <p className="text-sm leading-6 text-neutral-400">
+                Every issue and code fix is generated from the actual requests, long tasks, layout shifts and
+                interactions in your recording.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <span className="num text-xs text-signal">03 · Verify</span>
+              <h3 className="text-[15px] font-medium text-foreground">Compare before and after in one click</h3>
+              <p className="text-sm leading-6 text-neutral-400">
+                Load a second trace after shipping a fix to check score and Web Vitals deltas, copy a Markdown diff for
+                your pull request or share a compressed URL-hash summary.
+              </p>
+            </div>
           </div>
         </div>
       </section>

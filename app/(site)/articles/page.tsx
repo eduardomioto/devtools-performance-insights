@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/site";
 export const metadata = pageMetadata({
   title: "Web performance metrics explained",
   description:
-    "One article per performance metric: Core Web Vitals, loading, main-thread and resource metrics, with thresholds and how to read each one in a Chrome DevTools profile.",
+    "One article per performance metric: Core Web Vitals, loading, main-thread and resource metrics, with thresholds and DevTools trace guides.",
   path: "/articles",
 });
 
