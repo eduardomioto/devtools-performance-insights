@@ -4,13 +4,13 @@ What runs automatically on this repository, and how to run the same checks local
 
 ## Automated
 
-| Check              | When                                         | Blocks merges                      | Where                                                                                   |
-| ------------------ | -------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
-| Dependabot alerts  | Continuously                                 | No                                 | Security → Dependabot                                                                   |
-| Dependabot updates | Weekly (Monday)                              | No, opens PRs against `feature`    | [`.github/dependabot.yml`](../.github/dependabot.yml)                                   |
-| CodeQL             | Every PR, pushes to `main`/`feature`, weekly | Yes, on new high-severity alerts\* | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)                       |
-| Dependency review  | Every PR                                     | Yes, on high/critical additions    | [`.github/workflows/dependency-review.yml`](../.github/workflows/dependency-review.yml) |
-| Frozen lockfile    | Every CI run                                 | Yes                                | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)                               |
+| Check              | When                                               | Blocks merges                      | Where                                                                                   |
+| ------------------ | -------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| Dependabot alerts  | Continuously                                       | No                                 | Security → Dependabot                                                                   |
+| Dependabot updates | Weekly (Monday)                                    | No, opens PRs against `feature`    | [`.github/dependabot.yml`](../.github/dependabot.yml)                                   |
+| CodeQL             | Every PR, pushes to `feature`/`dev`/`main`, weekly | Yes, on new high-severity alerts\* | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)                       |
+| Dependency review  | Every PR                                           | Yes, on high/critical additions    | [`.github/workflows/dependency-review.yml`](../.github/workflows/dependency-review.yml) |
+| Frozen lockfile    | Every CI run                                       | Yes                                | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)                               |
 
 \* Once CodeQL is set as a required check in the branch protection rules.
 

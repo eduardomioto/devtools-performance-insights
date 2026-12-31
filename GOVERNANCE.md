@@ -2,7 +2,7 @@
 
 ## Roles
 
-- **Maintainer**: reviews and merges pull requests, triages issues, promotes `feature` to `main`, publishes releases and handles security reports and Code of Conduct enforcement.
+- **Maintainer**: reviews and merges pull requests, triages issues, promotes `feature` → `dev` → `main`, publishes releases and handles security reports and Code of Conduct enforcement.
 - **Contributor**: anyone who opens an issue, a pull request or a review.
 
 Current maintainer: [@eduardomioto](https://github.com/eduardomioto).

@@ -37,11 +37,12 @@ Optional: copy `.env.example` to `.env.local` if you need a different `NEXT_PUBL
 
 | Branch      | Purpose                                                       |
 | ----------- | ------------------------------------------------------------- |
-| `main`      | Production. Every push deploys https://www.perfinsights.link. |
 | `feature`   | Integration. **Open pull requests against `feature`.**        |
+| `dev`       | Pre-production. Receives `feature` once it is stable.         |
+| `main`      | Production. Every push deploys https://www.perfinsights.link. |
 | short-lived | Your work, e.g. `fix/waterfall-tooltip`, `feat/inp-analysis`. |
 
-Changes are promoted `your branch → feature → main`. Maintainers handle the promotion to `main`. Short-lived branches are deleted after merge.
+`feature`, `dev` and `main` are permanent. Changes are always promoted in this order: `your branch → feature → dev → main`, never skipping a step. Maintainers handle the promotion to `dev` and `main`. Short-lived branches are deleted after merge.
 
 ```bash
 git fetch upstream
@@ -109,7 +110,7 @@ We aim to give a first response to issues and PRs within a week. If something ha
 
 ## Releases
 
-The project follows [Semantic Versioning](https://semver.org/). When `feature` is promoted to `main`, the `[Unreleased]` section of the changelog becomes a version and a GitHub release is published.
+The project follows [Semantic Versioning](https://semver.org/). When `dev` is promoted to `main`, the `[Unreleased]` section of the changelog becomes a version and a GitHub release is published.
 
 ## Recognition
 
