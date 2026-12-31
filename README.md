@@ -39,6 +39,8 @@ The DevTools Performance panel records everything, but it does not tell you what
 - **Domains**: requests and latency per origin.
 - **Issues and fixes**: only the findings your profile supports, each with its evidence, and passed checks listed too.
 - **Export**: copy or download the report as Markdown (for a PR or issue) or JSON.
+- **Compare before & after**: load a second profile to see score, Web Vitals, workload totals and resolved/new issues side by side, or export the diff as Markdown.
+- **Shareable summary links**: generate a privacy-safe URL hash in your browser (summary metrics and findings only, never the raw trace).
 - **Learn the metrics**: [14 articles](https://www.perfinsights.link/articles) on LCP, INP, CLS, TTFB, TBT, long tasks, WASM, GLB and more, with official thresholds.
 - **Sample profile**: try every view without recording anything.
 

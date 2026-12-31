@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardHeader } from "@/components/dashboard-header";
 import { UploadSection } from "@/components/upload-section";
@@ -10,24 +10,81 @@ import { AnalysisTabs } from "@/components/analysis-tabs";
 import { ResetSection } from "@/components/reset-section";
 import { ReportBar } from "@/components/report-bar";
 import { WebVitalsPanel } from "@/components/web-vitals-panel";
+import { ComparePanel } from "@/components/compare-panel";
+import { SharedReportView } from "@/components/shared-report-view";
+import { compareProfiles, profileLabel } from "@/lib/compare";
 import { diagnose } from "@/lib/diagnostics";
+import { decodeSharedReport, isSharedHash, type SharedReport } from "@/lib/share";
 import { Sponsor } from "@/components/sponsor";
 import { usePerformanceData } from "@/hooks/use-performance-data";
+import { cn } from "@/lib/utils";
+
+type CompareView = "compare" | "before" | "after";
 
 export function Analyzer() {
   const [activeTab, setActiveTab] = useState("overview");
+  const [compareView, setCompareView] = useState<CompareView>("compare");
+  const [sharedReport, setSharedReport] = useState<SharedReport | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const compareInputRef = useRef<HTMLInputElement | null>(null);
+
   const {
     performanceData,
     isLoading,
     error,
     uploadProgress,
     uploadPhase,
+    compareData,
+    isComparing,
+    compareError,
+    compareProgress,
+    comparePhase,
     analyzeFile,
+    swapCompare,
+    clearCompare,
     handleFileUpload,
+    handleCompareUpload,
     handleComplexSampleData,
     resetData,
   } = usePerformanceData();
-  const diagnosis = useMemo(() => (performanceData ? diagnose(performanceData) : null), [performanceData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const readHash = async () => {
+      const hash = window.location.hash;
+      if (!isSharedHash(hash)) {
+        if (!cancelled) {
+          setSharedReport(null);
+          setShareError(null);
+        }
+        return;
+      }
+      const decoded = await decodeSharedReport(hash);
+      if (cancelled) return;
+      if (decoded) {
+        setSharedReport(decoded);
+        setShareError(null);
+      } else {
+        setSharedReport(null);
+        setShareError("This shared report link is invalid or incomplete.");
+      }
+    };
+    void readHash();
+    const onHashChange = () => void readHash();
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, []);
+
+  const displayedData = performanceData && compareData && compareView === "after" ? compareData : performanceData;
+
+  const diagnosis = useMemo(() => (displayedData ? diagnose(displayedData) : null), [displayedData]);
+  const comparison = useMemo(
+    () => (performanceData && compareData ? compareProfiles(performanceData, compareData) : null),
+    [performanceData, compareData]
+  );
 
   /** Switch tab, then scroll to an element inside it once it has rendered. */
   const goTo = useCallback((tab: string, anchor?: string) => {
@@ -41,21 +98,42 @@ export function Analyzer() {
     }
   }, []);
 
+  const clearShareHash = useCallback(() => {
+    setSharedReport(null);
+    setShareError(null);
+    if (isSharedHash(window.location.hash)) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, []);
+
   const reset = () => {
     resetData();
+    clearShareHash();
     setActiveTab("overview");
+    setCompareView("compare");
   };
+
+  const triggerComparePicker = () => {
+    compareInputRef.current?.click();
+  };
+
+  const onCompareFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setCompareView("compare");
+    handleCompareUpload(event);
+  };
+
+  const wide = Boolean(performanceData || sharedReport);
 
   return (
     <TooltipProvider>
       <div className="flex min-h-screen flex-col bg-background">
-        <DashboardHeader performanceData={performanceData} />
+        <DashboardHeader performanceData={displayedData} />
 
-        <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 ${performanceData ? "" : "max-w-[1440px] sm:py-12"}`}>
-          {!performanceData && (
+        <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 ${wide ? "" : "max-w-[1440px] sm:py-12"}`}>
+          {!performanceData && !sharedReport && (
             <UploadSection
               isLoading={isLoading}
-              error={error}
+              error={error ?? shareError}
               uploadProgress={uploadProgress}
               uploadPhase={uploadPhase}
               onFileUpload={handleFileUpload}
@@ -64,28 +142,106 @@ export function Analyzer() {
             />
           )}
 
-          {performanceData && diagnosis && (
+          {!performanceData && sharedReport && <SharedReportView report={sharedReport} onAnalyzeOwn={clearShareHash} />}
+
+          {performanceData && displayedData && diagnosis && (
             <div className="space-y-6">
               <h1 className="sr-only">Performance profile analysis</h1>
-              <ReportBar data={performanceData} onReset={reset} />
-              <PerformanceStats data={performanceData} diagnosis={diagnosis} />
-              <WebVitalsPanel vitals={performanceData.vitals} />
-              <CriticalIssuesAlert diagnosis={diagnosis} onViewDetails={(id) => goTo("issues", id && `issue-${id}`)} />
-              <AnalysisTabs
-                data={performanceData}
-                diagnosis={diagnosis}
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-                goTo={goTo}
+
+              <input
+                ref={compareInputRef}
+                id="compare-upload"
+                type="file"
+                accept=".json,.gz,application/json,application/gzip"
+                onChange={onCompareFileChange}
+                disabled={isComparing}
+                className="hidden"
+                aria-label="Upload second profile for comparison"
               />
-              <ResetSection requestCount={performanceData.networkRequests.length} onReset={reset} />
+
+              {comparison && (
+                <div className="flex flex-wrap items-center gap-2 border-b pb-4">
+                  <div
+                    role="tablist"
+                    aria-label="Comparison view"
+                    className="inline-flex max-w-full flex-wrap rounded-lg border p-0.5 text-xs"
+                  >
+                    {(
+                      [
+                        { key: "compare", label: "Comparison" },
+                        { key: "before", label: `Before: ${profileLabel(performanceData)}` },
+                        { key: "after", label: `After: ${profileLabel(compareData!)}` },
+                      ] as const
+                    ).map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={compareView === item.key}
+                        onClick={() => setCompareView(item.key)}
+                        className={cn(
+                          "max-w-[10.5rem] truncate rounded-md px-3 py-1.5 transition-colors sm:max-w-[15rem]",
+                          compareView === item.key
+                            ? "bg-white/[0.08] text-foreground"
+                            : "text-muted-foreground hover:text-foreground"
+                        )}
+                        title={item.label}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {comparison && compareView === "compare" ? (
+                <ComparePanel
+                  comparison={comparison}
+                  onSwap={swapCompare}
+                  onReplaceAfter={triggerComparePicker}
+                  isComparing={isComparing}
+                  compareProgress={compareProgress}
+                  comparePhase={comparePhase}
+                  compareError={compareError}
+                  onClose={() => {
+                    clearCompare();
+                    setCompareView("compare");
+                  }}
+                />
+              ) : (
+                <>
+                  <ReportBar
+                    data={displayedData}
+                    onReset={reset}
+                    onCompare={comparison ? undefined : triggerComparePicker}
+                    isComparing={isComparing}
+                    compareProgress={compareProgress}
+                    comparePhase={comparePhase}
+                    compareError={compareError}
+                  />
+                  <PerformanceStats data={displayedData} diagnosis={diagnosis} />
+                  <WebVitalsPanel vitals={displayedData.vitals} />
+                  <CriticalIssuesAlert
+                    diagnosis={diagnosis}
+                    onViewDetails={(id) => goTo("issues", id && `issue-${id}`)}
+                  />
+                  <AnalysisTabs
+                    data={displayedData}
+                    diagnosis={diagnosis}
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                    goTo={goTo}
+                  />
+                  <ResetSection requestCount={displayedData.networkRequests.length} onReset={reset} />
+                </>
+              )}
             </div>
           )}
         </main>
 
         <footer className="border-t">
           <div
-            className={`mx-auto flex h-14 items-center justify-between gap-4 px-4 text-[13px] text-muted-foreground sm:px-8 ${performanceData ? "" : "max-w-[1440px]"}`}
+            className={`mx-auto flex h-14 items-center justify-between gap-4 px-4 text-[13px] text-muted-foreground sm:px-8 ${wide ? "" : "max-w-[1440px]"}`}
           >
             <span className="num text-xs">Advanced Performance Analytics</span>
             <Sponsor />

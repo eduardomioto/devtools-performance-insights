@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Web Vitals measured from the trace: LCP, INP, CLS, FCP, TTFB and Total Blocking Time, with long tasks, layout shifts, interactions and the LCP element as evidence.
 - Issues and Optimize tabs generated from the profile: each finding only appears when the data shows it, with its numbers, the rows behind it, a fix with a code example and the passed checks.
 - Export the analysis as Markdown or JSON, or copy the Markdown report.
+- Compare two profiles side by side (before and after): score delta, Web Vitals deltas, workload totals, issue diff (resolved/new/unchanged) and Markdown diff export.
+- Client-side shareable summary links encoded in the URL hash (`#r1z=...`) without uploading the trace.
 - `.json.gz` profiles and bare trace-event arrays are accepted; Lighthouse reports, `.cpuprofile` and HAR files get a specific message.
 - Unit tests for the analysis code (`yarn test`), run in CI.
 
