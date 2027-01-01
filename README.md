@@ -41,6 +41,7 @@ The DevTools Performance panel records everything, but it does not tell you what
 - **Export**: copy or download the report as Markdown (for a PR or issue) or JSON.
 - **Compare before & after**: load a second profile to see score, Web Vitals, workload totals and resolved/new issues side by side, or export the diff as Markdown.
 - **Shareable summary links**: generate a privacy-safe URL hash in your browser (summary metrics and findings only, never the raw trace).
+- **Chrome Extension (one-click profiling)**: record a live Chrome trace (with optional reload and Mobile 4× CPU / Fast 4G throttling) from the toolbar and send it straight to PerfAnalyzer — 100% locally, no DevTools export needed ([`extension/README.md`](extension/README.md)).
 - **Learn the metrics**: [14 articles](https://www.perfinsights.link/articles) on LCP, INP, CLS, TTFB, TBT, long tasks, WASM, GLB and more, with official thresholds.
 - **Sample profile**: try every view without recording anything.
 
@@ -67,6 +68,7 @@ Open http://localhost:3000, then load the sample or drop a profile exported from
 | `yarn lint`         | ESLint (flat config, `eslint-config-next`) |
 | `yarn type-check`   | TypeScript without emitting                |
 | `yarn test`         | Jest unit tests for the analysis code      |
+| `yarn extension:zip`| Package the Chrome Extension into `dist/`  |
 | `yarn format:check` | Prettier check for `.ts`/`.tsx`            |
 | `yarn format:write` | Prettier fix for `.ts`/`.tsx`              |
 
@@ -102,6 +104,7 @@ lib/
   performance-utils.ts     # Scoring rules
   articles.ts              # Article content
   seo.ts site.ts og.tsx    # Metadata, JSON-LD, OG images
+extension/                 # Manifest V3 Chrome Extension (one-click CDP profiling)
 types/                     # Profile and analysis types
 ```
 

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PerfAnalyzer</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="" width="20" height="20" />
+        <span>PerfAnalyzer</span>
+      </div>
+      <span class="badge" id="status-pill">Ready</span>
+    </header>
+
+    <main class="main">
+      <!-- Idle view -->
+      <section id="view-idle" class="stack">
+        <div class="target-card">
+          <span class="label">Active tab</span>
+          <p id="tab-host" class="mono target-host">–</p>
+        </div>
+
+        <div class="field">
+          <label class="label" for="throttling">Throttling</label>
+          <select id="throttling" class="select">
+            <option value="none">No throttling (desktop)</option>
+            <option value="mobile">Mobile preset (4× CPU · Fast 4G)</option>
+          </select>
+        </div>
+
+        <div class="actions">
+          <button id="btn-record-reload" type="button" class="btn btn-primary">Record &amp; reload</button>
+          <button id="btn-record-current" type="button" class="btn btn-secondary">Record current page</button>
+        </div>
+
+        <div id="previous-box" class="previous hidden">
+          <label class="checkbox-row">
+            <input type="checkbox" id="compare-prev" />
+            <span>Compare with previous (<span id="prev-name" class="mono"></span>)</span>
+          </label>
+          <button id="btn-download-last" type="button" class="link-btn">Download last .json</button>
+        </div>
+      </section>
+
+      <!-- Recording view -->
+      <section id="view-recording" class="stack hidden">
+        <div class="rec-card">
+          <div class="rec-row">
+            <span class="rec-dot" aria-hidden="true"></span>
+            <span class="rec-title">Recording trace</span>
+            <span id="elapsed" class="mono elapsed">00:00.0</span>
+          </div>
+          <p id="rec-host" class="mono muted truncate">–</p>
+          <p class="hint">Click or type on the page to capture INP, then stop to open PerfAnalyzer.</p>
+        </div>
+
+        <div id="rec-compare-box" class="previous hidden">
+          <label class="checkbox-row">
+            <input type="checkbox" id="compare-prev-rec" />
+            <span>Compare with previous (<span id="rec-prev-name" class="mono"></span>)</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="btn-stop" type="button" class="btn btn-signal">Stop &amp; analyze</button>
+          <button id="btn-cancel" type="button" class="btn btn-ghost">Cancel recording</button>
+        </div>
+      </section>
+
+      <!-- Collecting view -->
+      <section id="view-collecting" class="stack hidden">
+        <div class="rec-card">
+          <div class="rec-row">
+            <span class="spinner" aria-hidden="true"></span>
+            <span class="rec-title">Collecting trace from Chrome…</span>
+          </div>
+          <p class="hint">Reading trace stream locally and opening PerfAnalyzer.</p>
+        </div>
+      </section>
+
+      <div id="error-box" class="error hidden" role="alert"></div>
+
+      <details class="settings">
+        <summary>Target PerfAnalyzer URL</summary>
+        <div class="field settings-body">
+          <select id="app-url" class="select">
+            <option value="https://www.perfinsights.link">https://www.perfinsights.link (production)</option>
+            <option value="http://localhost:3000">http://localhost:3000 (local dev)</option>
+            <option value="http://127.0.0.1:3000">http://127.0.0.1:3000 (local dev)</option>
+          </select>
+        </div>
+      </details>
+    </main>
+
+    <footer class="footer">
+      <span>100% local · nothing uploaded</span>
+    </footer>
+
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

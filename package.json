@@ -41,6 +41,7 @@
     "build": "next build",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
     "dev": "next dev",
+    "extension:zip": "mkdir -p dist && cd extension && zip -qr ../dist/perfanalyzer-extension.zip manifest.json background.js bridge.js popup.html popup.css popup.js icons",
     "format": "prettier --write .",
     "format:check": "prettier --check \"**/*.{ts,tsx}\" --cache --ignore-path .prettierignore",
     "format:write": "prettier --write \"**/*.{ts,tsx}\" --cache --ignore-path .prettierignore",

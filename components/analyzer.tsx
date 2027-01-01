@@ -14,6 +14,7 @@ import { ComparePanel } from "@/components/compare-panel";
 import { SharedReportView } from "@/components/shared-report-view";
 import { compareProfiles, profileLabel, type ProfileComparison } from "@/lib/compare";
 import { diagnose } from "@/lib/diagnostics";
+import { EXTENSION_READY_TYPE, ExtensionTransferReceiver } from "@/lib/extension-bridge";
 import {
   decodeSharedComparison,
   decodeSharedReport,
@@ -36,6 +37,9 @@ export function Analyzer() {
   const [sharedReport, setSharedReport] = useState<SharedReport | null>(null);
   const [sharedComparison, setSharedComparison] = useState<ProfileComparison | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
+  const [extensionLoading, setExtensionLoading] = useState(false);
+  const [extensionProgress, setExtensionProgress] = useState(0);
+  const [extensionError, setExtensionError] = useState<string | null>(null);
   const compareInputRef = useRef<HTMLInputElement | null>(null);
 
   const {
@@ -108,6 +112,55 @@ export function Analyzer() {
     };
   }, []);
 
+  useEffect(() => {
+    const receiver = new ExtensionTransferReceiver();
+    const clearExtensionParams = () => {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("source") || url.searchParams.has("transfer")) {
+        url.searchParams.delete("source");
+        url.searchParams.delete("transfer");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window || event.origin !== window.location.origin) return;
+      const outcome = receiver.receive(event.data);
+      if (outcome.kind === "ignored") return;
+      if (outcome.kind === "progress") {
+        setExtensionLoading(true);
+        setExtensionError(null);
+        setExtensionProgress(Math.round(outcome.fraction * 100));
+        return;
+      }
+      setExtensionLoading(false);
+      setExtensionProgress(0);
+      clearExtensionParams();
+      if (outcome.kind === "error") {
+        setExtensionError(outcome.message);
+        return;
+      }
+      setExtensionError(null);
+      setSharedReport(null);
+      setSharedComparison(null);
+      setShareError(null);
+      setCompareView("compare");
+      if (outcome.kind === "compare") {
+        analyzePair(outcome.before, outcome.after);
+      } else {
+        analyzeFile(outcome.file);
+      }
+    };
+
+    window.addEventListener("message", onMessage);
+    // Tell the extension content script (if present) that the analyzer is mounted and ready.
+    window.postMessage({ type: EXTENSION_READY_TYPE }, window.location.origin);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      receiver.reset();
+    };
+  }, [analyzeFile, analyzePair]);
+
   const displayedData = performanceData && compareData && compareView === "after" ? compareData : performanceData;
 
   const diagnosis = useMemo(() => (displayedData ? diagnose(displayedData) : null), [displayedData]);
@@ -140,6 +193,9 @@ export function Analyzer() {
   const reset = () => {
     resetData();
     clearShareHash();
+    setExtensionLoading(false);
+    setExtensionProgress(0);
+    setExtensionError(null);
     setActiveTab("overview");
     setCompareView("compare");
   };
@@ -168,10 +224,10 @@ export function Analyzer() {
         <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 ${wide ? "" : "max-w-[1440px] sm:py-12"}`}>
           {!performanceData && !sharedReport && !sharedComparison && (
             <UploadSection
-              isLoading={isLoading}
-              error={error ?? shareError}
-              uploadProgress={uploadProgress}
-              uploadPhase={uploadPhase}
+              isLoading={isLoading || extensionLoading}
+              error={error ?? extensionError ?? shareError}
+              uploadProgress={extensionLoading ? extensionProgress : uploadProgress}
+              uploadPhase={extensionLoading ? "reading" : uploadPhase}
               onFileUpload={handleFileUpload}
               onFileDrop={analyzeFile}
               onComparePair={onComparePair}
