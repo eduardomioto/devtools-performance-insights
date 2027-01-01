@@ -39,6 +39,9 @@ FEATURES
 • Download .json anytime — save the raw Chrome trace locally if you want to archive it or inspect it in DevTools.
 • 100% local & open source — trace data never leaves your browser. Full MIT-licensed source code is public on GitHub:
   https://github.com/eduardomioto/devtools-performance-insights
+
+SPONSOR
+Sponsored by amazingfood.ai — https://amazingfood.ai
 ```
 
 ## Privacy tab (Developer Dashboard)

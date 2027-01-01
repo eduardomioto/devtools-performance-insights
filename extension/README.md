@@ -38,3 +38,7 @@ Full privacy policy & open-source audit links: **https://www.perfinsights.link/p
 - `tabs` / `activeTab`: reads the active tab URL to name the trace file and opens the PerfAnalyzer results tab.
 - `storage`: saves your preferred throttling preset and target PerfAnalyzer URL locally.
 - **Zero uploads**: trace data stays in browser memory and is transferred locally to the PerfAnalyzer tab via `window.postMessage`.
+
+## Sponsor
+
+Development is sponsored by [amazingfood.ai](https://amazingfood.ai).
