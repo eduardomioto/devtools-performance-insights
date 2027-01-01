@@ -7,6 +7,8 @@ const product = [
   { href: "/how-to-record", label: "How to record a profile" },
   { href: "/scoring", label: "How the score works" },
   { href: "/faq", label: "FAQ" },
+  { href: "/privacy", label: "Privacy & open source" },
+  { href: "https://github.com/eduardomioto/devtools-performance-insights", label: "GitHub (MIT)", external: true },
 ];
 
 export function SiteFooter() {
@@ -47,16 +49,33 @@ export function SiteFooter() {
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+function FooterColumn({
+  title,
+  links,
+}: {
+  title: string;
+  links: { href: string; label: string; external?: boolean }[];
+}) {
   return (
     <div className="space-y-3">
       <p className="text-[13px] text-muted-foreground">{title}</p>
       <ul className="space-y-2">
         {links.map((link) => (
           <li key={link.href}>
-            <Link href={link.href} className="text-sm text-neutral-300 transition-colors hover:text-foreground">
-              {link.label}
-            </Link>
+            {link.external ? (
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm text-neutral-300 transition-colors hover:text-foreground"
+              >
+                {link.label}
+              </a>
+            ) : (
+              <Link href={link.href} className="text-sm text-neutral-300 transition-colors hover:text-foreground">
+                {link.label}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

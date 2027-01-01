@@ -26,9 +26,13 @@ From the repository root:
 yarn extension:zip
 ```
 
-This creates `dist/perfanalyzer-extension.zip` with the extension assets (excluding docs).
+This creates `dist/perfanalyzer-extension.zip` with the extension assets (excluding docs and `store-assets/`).
+
+Ready-to-upload Chrome Web Store screenshots (`1280×800`, 24-bit PNG without alpha), small promo tile (`440×280`), and copy/justifications are in [`store-assets/`](store-assets/LISTING.md).
 
 ## Privacy & permissions
+
+Full privacy policy & open-source audit links: **https://www.perfinsights.link/privacy**
 
 - `debugger`: attaches to the active tab only while you are actively recording to call Chrome DevTools Protocol `Tracing.start` / `Tracing.end` and `IO.read`. Chrome displays its standard debugging banner while recording and removes it immediately on stop.
 - `tabs` / `activeTab`: reads the active tab URL to name the trace file and opens the PerfAnalyzer results tab.

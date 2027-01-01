@@ -14,6 +14,7 @@ const PAGE_LAST_MODIFIED: Record<string, string> = {
   "/how-to-record": "2026-12-31",
   "/scoring": "2026-12-31",
   "/faq": "2026-12-31",
+  "/privacy": "2027-01-01",
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

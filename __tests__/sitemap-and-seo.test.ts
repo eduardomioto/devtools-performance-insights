@@ -11,7 +11,7 @@ describe("sitemap.xml", () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
 
-    expect(entries).toHaveLength(6 + articles.length);
+    expect(entries).toHaveLength(7 + articles.length);
     expect(new Set(urls).size).toBe(urls.length);
 
     for (const entry of entries) {
@@ -31,11 +31,14 @@ describe("sitemap.xml", () => {
     const urls = new Set(sitemap().map((e) => e.url));
     const rootMeta = pageMetadata({ title: "Home", description: "Home", path: "/" });
     const faqMeta = pageMetadata({ title: "FAQ", description: "FAQ", path: "/faq" });
+    const privacyMeta = pageMetadata({ title: "Privacy", description: "Privacy", path: "/privacy" });
 
     expect(rootMeta.alternates?.canonical).toBe(`${siteUrl}/`);
     expect(urls.has(String(rootMeta.alternates?.canonical))).toBe(true);
     expect(faqMeta.alternates?.canonical).toBe(`${siteUrl}/faq`);
     expect(urls.has(String(faqMeta.alternates?.canonical))).toBe(true);
+    expect(privacyMeta.alternates?.canonical).toBe(`${siteUrl}/privacy`);
+    expect(urls.has(String(privacyMeta.alternates?.canonical))).toBe(true);
   });
 });
 
