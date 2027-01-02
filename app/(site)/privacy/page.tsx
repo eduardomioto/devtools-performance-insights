@@ -196,9 +196,13 @@ export default function PrivacyPage() {
         <section className="space-y-5 border-t pt-10">
           <h2 className="text-2xl font-medium tracking-[-0.02em] text-foreground">PerfAnalyzer Chrome Extension</h2>
           <p className="text-[15px] leading-7 text-neutral-300">
-            The PerfAnalyzer Chrome Extension has a single purpose: record a Chrome DevTools performance trace on the
-            active tab when you click <em>Record</em> and hand that trace directly to a local PerfAnalyzer tab when you
-            click <em>Stop &amp; analyze</em>.
+            The{" "}
+            <Link href="/extension" className="text-foreground underline underline-offset-4 hover:text-signal">
+              PerfAnalyzer Chrome Extension
+            </Link>{" "}
+            has a single purpose: record a Chrome DevTools performance trace on the active tab when you click{" "}
+            <em>Record</em> and hand that trace directly to a local PerfAnalyzer tab when you click{" "}
+            <em>Stop &amp; analyze</em>.
           </p>
           <p className="text-[15px] leading-7 text-neutral-300">
             During recording, trace chunks are read from Chrome&apos;s built-in DevTools Protocol stream into temporary

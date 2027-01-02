@@ -5,6 +5,7 @@ import { articles } from "@/lib/articles";
 const product = [
   { href: "/", label: "Analyze a profile" },
   { href: "/how-to-record", label: "How to record a profile" },
+  { href: "/extension", label: "Chrome extension" },
   { href: "/scoring", label: "How the score works" },
   { href: "/faq", label: "FAQ" },
   { href: "/privacy", label: "Privacy & open source" },

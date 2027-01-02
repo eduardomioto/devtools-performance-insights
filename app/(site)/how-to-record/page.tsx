@@ -145,6 +145,16 @@ export default function HowToRecordPage() {
 
         <aside className="space-y-6">
           <div className="rounded-2xl border bg-card p-6">
+            <h2 className="mb-2 text-[15px] font-medium text-foreground">Skip the export</h2>
+            <p className="mb-4 text-sm leading-6 text-neutral-400">
+              The Chrome extension records the trace in one click and opens it in PerfAnalyzer when you stop.
+            </p>
+            <Link href="/extension" className="flex items-center gap-2 text-sm text-foreground hover:text-signal">
+              Get the extension
+              <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
+          <div className="rounded-2xl border bg-card p-6">
             <h2 className="mb-2 text-[15px] font-medium text-foreground">Then read the metrics</h2>
             <p className="mb-4 text-sm leading-6 text-neutral-400">
               Each article explains what one metric measures and where to find it in the recording.
