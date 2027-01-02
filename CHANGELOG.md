@@ -29,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- ESLint now covers the Chrome extension (`extension/`), with browser and WebExtension globals and `no-undef` on, since plain JS has no type checker.
+
 - The score is built from Web Vitals and capped rules per area, so one problem can no longer push it to 0. The scoring page renders the same rules the code uses.
 - Profiles are parsed in a Web Worker with real progress (reading, parsing, analysing), up to 300 MB.
 - The sample is a deterministic synthetic trace that runs through the same parser as uploaded files.
